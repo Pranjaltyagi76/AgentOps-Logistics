@@ -1,9 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { api, ApiError } from '@/lib/api'
 import { getSession } from '@/lib/session'
+import { SLOW_AFTER_MS, watchRequest } from '@/lib/slowRequests'
 import { renderRoutes, signIn } from '@/test/render'
 
 import { LoginPage } from './LoginPage'
@@ -19,6 +20,7 @@ const token = (role: 'owner' | 'viewer', email: string | null) => ({
 
 describe('LoginPage', () => {
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
     signIn(null)
   })
@@ -61,5 +63,21 @@ describe('LoginPage', () => {
 
     expect(await screen.findByText('Email or password is incorrect')).toBeInTheDocument()
     expect(getSession()).toBeNull()
+  })
+
+  it('says the backend is waking up while a sign-in request is slow', () => {
+    vi.useFakeTimers()
+    renderRoutes(routes, '/login')
+    expect(screen.queryByText(/waking up/)).toBeNull()
+
+    let done = () => {}
+    act(() => {
+      done = watchRequest()
+    })
+    act(() => vi.advanceTimersByTime(SLOW_AFTER_MS))
+    expect(screen.getByRole('status')).toHaveTextContent(/waking up/)
+
+    act(() => done())
+    expect(screen.queryByText(/waking up/)).toBeNull()
   })
 })
