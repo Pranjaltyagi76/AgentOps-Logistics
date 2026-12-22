@@ -8,8 +8,8 @@ export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http:/
 
 export const api = axios.create({
   baseURL: `${API_BASE_URL.replace(/\/+$/, '')}/api/v1`,
-  // Free-tier backends cold-start slowly; the UI shows a "waking up" state meanwhile.
-  timeout: 60_000,
+  // Must outlast a free-tier cold start (58-74 s measured); the UI shows a "waking up" state meanwhile.
+  timeout: 120_000,
   headers: { 'Content-Type': 'application/json' },
 })
 
