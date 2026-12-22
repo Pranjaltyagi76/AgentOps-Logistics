@@ -4,7 +4,9 @@
 > testable checklist and adds the decisions agreed on 2026-11-07 that resolve gaps in it.
 > If this file and PROJECT.md disagree, raise it and fix whichever is wrong — do not silently pick one.
 >
-> **Status:** Planning complete. No requirement is implemented yet.
+> **Status (2026-12-22):** implemented through Phase 12 and deployed (https://agentops-logistics.vercel.app).
+> Not built, all marked **Later**: form-based scenario editor (FR-01.8), OpenAI adapter (FR-03.6), LLM-written
+> diagnosis narrative (FR-07.3), PDF export (FR-10.3). Still open: a full Gemini suite result (free-tier limits).
 
 Priority legend: **MVP** = required for the first complete vertical slice · **Full** = required for the
 portfolio-ready Definition of Done · **Later** = optional / nice-to-have.
@@ -139,7 +141,7 @@ Single workspace for the MVP; every core table carries a nullable `workspace_id`
 | ID | Requirement | Priority | Phase |
 |---|---|---|---|
 | FR-12.1 | Lexical SOP search (Postgres full-text) restricted to the scenario's permitted documents | MVP | 2 |
-| FR-12.2 | Original synthetic SOP corpus (no proprietary/scraped content): 7 documents in `data/sops/` | MVP | 2 |
+| FR-12.2 | Original synthetic SOP corpus (no proprietary/scraped content): 12 documents in `data/sops/` (7 for the MVP, 5 added in Phase 10) | MVP | 2 |
 | FR-12.3 | Embedding retrieval (Gemini embeddings + pgvector), lexical fallback when not configured | Full | 10 |
 | FR-12.4 | Evaluator checks that cited SOP IDs were actually retrieved in the run | MVP | 5 |
 
@@ -205,28 +207,29 @@ agent marketplace · enterprise multi-tenancy · Kubernetes/microservices · mod
 
 ### Backend libraries (pinned in Phase 0 via lock file)
 FastAPI, Uvicorn, Pydantic v2, pydantic-settings, SQLAlchemy 2, Alembic, psycopg 3 (binary), LangGraph,
-langchain-core, langchain-google-genai (or google-genai), passlib/argon2 or bcrypt, PyJWT, httpx, pytest,
-pytest-cov, ruff, mypy (optional). Later: pgvector (Python), ReportLab.
+google-genai, argon2-cffi, PyJWT, pgvector, python-dotenv. Development: pytest, httpx2, ruff.
 
 ### Frontend libraries (pinned in Phase 0 via `package-lock.json`)
 React, React DOM, Vite, TypeScript, Tailwind CSS, shadcn/ui (Radix), React Router, TanStack Query, Axios,
-Recharts, Lucide React, a JSON editor component (Monaco or CodeMirror), Vitest + Testing Library,
-oxlint, @uiw/react-codemirror (JSON editor). openapi-typescript (generated API types) is deferred to a later phase.
+Lucide React, a JSON editor component (Monaco or CodeMirror), Vitest + Testing Library,
+oxlint, @uiw/react-codemirror (JSON editor). openapi-typescript generates the API types
+(`frontend/tools/openapi`, added 2026-11-16). Recharts was not needed: charts are plain HTML/CSS.
 
 ---
 
 ## 8. Acceptance — Definition of Done (from PROJECT.md §25)
 
-- [ ] A reviewer can open the deployed app
-- [ ] Inspect a set of logistics scenarios
-- [ ] Configure/select an agent
-- [ ] Launch a benchmark (rule-based agent for viewers; Gemini for owner)
-- [ ] Inspect tool calls and trace events
-- [ ] See deterministic score breakdowns
-- [ ] View evidence-linked failure diagnoses
-- [ ] Compare two agent versions
-- [ ] Export a report (JSON/CSV)
-- [ ] Understand the benchmark methodology ([context/benchmark.md](context/benchmark.md))
-- [ ] Reproduce the project locally using README
-- [ ] See tests and green CI
-- [ ] Understand limitations and what is simulated
+- [x] A reviewer can open the deployed app
+- [x] Inspect a set of logistics scenarios
+- [x] Configure/select an agent
+- [x] Launch a benchmark (rule-based agent for viewers; Gemini for owner: works, but the free tier has given only
+  one scored run in a suite so far)
+- [x] Inspect tool calls and trace events
+- [x] See deterministic score breakdowns
+- [x] View evidence-linked failure diagnoses
+- [x] Compare two agent versions
+- [x] Export a report (JSON/CSV)
+- [x] Understand the benchmark methodology ([context/benchmark.md](context/benchmark.md))
+- [x] Reproduce the project locally using README
+- [x] See tests and green CI
+- [x] Understand limitations and what is simulated

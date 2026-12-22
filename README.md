@@ -17,8 +17,8 @@ version fixed failures or introduced regressions.
 - Click **Continue as demo viewer** to browse everything and run the rule-based agents (no account needed).
   Hidden answers stay hidden from viewers.
 - Gemini runs are owner-only and capped at 4 per day to stay inside Google's free quota.
-- Free hosting: the backend sleeps after 15 minutes without visitors, so the first page can take about a
-  minute (measured 58–63 s); a banner says so while it wakes. Seeded demo runs are labelled "demo".
+- Free hosting: the backend sleeps after 15 minutes without visitors, so the first page can take a
+  minute or more (measured 58–74 s); a banner says so while it wakes. Seeded demo runs are labelled "demo".
 
 ## What it does
 
@@ -116,7 +116,7 @@ p95 106–142 ms end to end from India to Singapore (most of it the network roun
 | Database | PostgreSQL 16 with pgvector |
 | LLM | Google Gemini Flash (server-side key); embeddings `gemini-embedding-001` |
 | Tooling | uv (locked Python deps), npm, ruff, oxlint, openapi-typescript |
-| Testing / CI | pytest (400 tests + 2 opt-in Gemini tests), Vitest + Testing Library (32), GitHub Actions: backend, frontend, and a Docker job that boots the image, smoke-tests it and restarts it |
+| Testing / CI | pytest (400 tests + 2 opt-in Gemini tests), Vitest + Testing Library (33), GitHub Actions: backend, frontend, and a Docker job that boots the image, smoke-tests it and restarts it |
 | Hosting (free tiers) | Vercel (frontend), Render (backend, Docker), Neon (Postgres) |
 
 ## Getting started (local)
@@ -181,7 +181,7 @@ render.yaml     Render Blueprint for the backend
 - The rule-based agents are tuned to these scenarios; the LLM agent has one scored run (free-tier latency and quota).
 - Response checks are keyword/regex heuristics with known blind spots (pinned by tests).
 - The optional LLM judge is uncalibrated and from the same model family as the Gemini agent; it is advisory.
-- Free hosting: about a minute to wake, 0.1 CPU, daily Gemini caps.
+- Free hosting: a minute or more to wake, 0.1 CPU, daily Gemini caps.
 
 ## License
 

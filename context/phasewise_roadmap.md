@@ -49,7 +49,7 @@ Tasks
 Acceptance
 - [ ] `docker compose up -d db` healthy: **not testable on the dev machine** (no Docker or WSL, checked 2026-11-16).
   Replaced by the portable Postgres 16 setup (deployment.md §2) locally and the Postgres service container in CI;
-  the compose file is still untested and will be covered by the Neon setup in Phase 11
+  the compose file itself is still untested (CI and production use other Postgres setups)
 - [x] `uvicorn app.main:app` serves `/api/v1/health`; DB down → 503 with envelope (verified locally 2026-11-08)
 - [x] `/api/v1/health` → `{"status":"ok","db":"ok"}` against real Postgres: `db`-marked test passed in CI (PR #1, 2026-11-08), migration 0001 applied
 - [x] `npm run dev` status page shows backend status; DB shows "Unavailable" without Postgres (verified in browser)

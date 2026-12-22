@@ -5,7 +5,8 @@
 > covers speed, resource use and cost.
 >
 > All numbers in §2–§4 are **targets**, not measurements. Measured values go only in §7 with date,
-> environment and method. Last updated: 2026-11-07 — nothing measured yet.
+> environment and method. Last updated: 2026-12-22 (latest full review: Review 5,
+> 2026-11-18, production).
 
 ---
 
@@ -35,7 +36,7 @@
 |---|---|---|
 | Rule-based single run (no injected latency) | ≤ 2 s end-to-end incl. evaluation | target |
 | Evaluation + diagnosis per run | ≤ 200 ms | target |
-| Gemini single run | p50 target ≤ 20 s; hard timeout 60 s | timeout enforced |
+| Gemini single run | p50 target ≤ 20 s; hard timeout 90 s (agent config) | timeout enforced |
 | Agent steps per run | ≤ 8 | enforced |
 | Tool calls per run | ≤ 10 | enforced |
 | Model calls per LLM run | ≤ 8 (one per step) + 1 repair | enforced via steps |
@@ -62,7 +63,7 @@
 
 | What | Method |
 |---|---|
-| API latency | `scripts/perf_probe.py` (planned): httpx, N = 50 sequential requests per endpoint after a warm-up of 5; reports p50/p95/max as JSON |
+| API latency | `scripts/perf_probe.py`: sequential requests per endpoint after a warm-up (`--samples`, default 20); `--api <url>` measures a deployment over HTTPS |
 | Run latency | from DB: `runs.latency_ms`; suite summaries already compute mean/p95 (p95 only when n ≥ 20) |
 | Node/tool timings | `trace_events.duration_ms` grouped by `node_name` / `tool_name` |
 | Tokens | `trace_events.usage_json` on `model_response` events; summed per run |
@@ -222,7 +223,7 @@ Method:             `python scripts/perf_probe.py --api <url> --samples 20 --run
 | Suite report CSV (31 runs) p95 | ≤ 2 s | 1.33 s (p50 0.94 s) | met |
 | Rule-based single run | ≤ 2 s | p50 314 ms, max 521 ms (n = 5); full-31 suite mean 0.84 s, p95 1.40 s | met |
 | Rule-based 31-run suite | ≤ 30 s (for 10) | finished in under a minute on 0.1 CPU (2 at a time) | met (scaled) |
-| Cold start | measure only | 63 s (seeding before the server) → 58 s (seeding in the background); Render's own wake is ~50 s | measured |
+| Cold start | measure only | 63 s (seeding before the server) → 58 s (seeding in the background); Render's own wake is ~50 s. One later sample, 2026-12-22: 74 s | measured |
 | Backend memory | ≤ 400 MB | not available (Render shows no metrics on the free plan); no restarts or OOM events during deploys and a 31-run suite | not measured |
 | Frontend initial JS | ≤ 300 KB gzip | 215.1 KB | met |
 | Lighthouse desktop (login page) | perf ≥ 85, a11y ≥ 90 | 100 / 100 / 100 (perf, a11y, best practices); FCP = LCP = 0.5 s, TBT 0 ms, CLS 0 | met |
