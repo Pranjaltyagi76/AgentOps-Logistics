@@ -5,14 +5,14 @@ import { Link } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
 import { DemoBadge, MeterBar, MeterRow } from '@/components/data-display'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { api, toApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { components } from '@/lib/api-schema'
 import { formatDateTime, humanize } from '@/lib/format'
 
@@ -54,9 +54,9 @@ export function DashboardPage() {
       })).data,
   })
 
-  if (query.isPending) return <Skeleton className="h-96 w-full" />
+  if (query.isPending) return <PageSkeleton tiles={8} />
   if (query.isError) {
-    return <Alert variant="destructive"><AlertDescription>{toApiError(query.error).message}</AlertDescription></Alert>
+    return <ErrorState error={query.error} what="dashboard" onRetry={() => void query.refetch()} retrying={query.isFetching} />
   }
   const d = query.data
   const failureMax = Math.max(1, ...d.failure_types.map((f) => f.items))

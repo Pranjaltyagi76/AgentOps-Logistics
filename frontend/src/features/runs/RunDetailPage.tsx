@@ -3,13 +3,15 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isMissing, loadErrorMessage, toApiError } from '@/lib/api'
+import { toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
+import { toast } from '@/lib/toast'
 
 import { isActive, useCancelRun, useEvaluation, useFailureReport, useLaunchRun, useRun, useTrace } from './api'
 import { EvaluationPanel } from './EvaluationPanel'
@@ -132,15 +134,9 @@ export function RunDetailPage() {
   const relaunch = useLaunchRun()
   const [error, setError] = useState<string | null>(null)
 
-  if (run.isPending) return <Skeleton className="h-64 w-full" />
+  if (run.isPending) return <PageSkeleton />
   if (run.isError) {
-    const err = toApiError(run.error)
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>{isMissing(err) ? 'Run not found' : 'Could not load run'}</AlertTitle>
-        <AlertDescription>{loadErrorMessage(err, 'run')} <Link to="/runs" className="underline">Back to runs</Link></AlertDescription>
-      </Alert>
-    )
+    return <ErrorState error={run.error} what="run" onRetry={() => void run.refetch()} retrying={run.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/runs">Back to runs</Link></Button>} />
   }
   const r = run.data
   const canCancel = active && (isOwner || (session?.role === 'viewer' && r.triggered_by_role === 'viewer'))
@@ -174,7 +170,7 @@ export function RunDetailPage() {
         <div className="flex flex-wrap gap-2">
           {!active ? <ExportButtons path={`/reports/runs/${r.id}`} basename={`run-${r.id}`} /> : null}
           {canCancel ? (
-            <Button variant="outline" size="sm" disabled={cancel.isPending || r.cancel_requested} onClick={() => void act(async () => { await cancel.mutateAsync(r.id) })}>
+            <Button variant="outline" size="sm" disabled={cancel.isPending || r.cancel_requested} onClick={() => void act(async () => { await cancel.mutateAsync(r.id); toast.info('Cancel requested', { description: 'The run stops after its current step.' }) })}>
               <Ban aria-hidden /> Cancel run
             </Button>
           ) : null}
@@ -236,7 +232,7 @@ export function RunDetailPage() {
           Every observable step: what the agent was told, each tool call with its arguments and result, and how the run ended. No hidden reasoning is recorded.
         </p>
         {trace.isError ? (
-          <Alert variant="destructive"><AlertDescription>{toApiError(trace.error).message}</AlertDescription></Alert>
+          <ErrorState error={trace.error} what="trace" onRetry={() => void trace.refetch()} retrying={trace.isFetching} />
         ) : trace.isPending ? (
           <Skeleton className="h-40 w-full" />
         ) : (

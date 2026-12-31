@@ -1,18 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { ArrowLeft, FileBarChart } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import { DemoBadge, MeterRow } from '@/components/data-display'
+import { DataTable, type Column } from '@/components/DataTable'
+import { EmptyState, ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useSuiteRuns } from '@/features/benchmarks/api'
 import { MetricCards, SuiteRunStatusBadge } from '@/features/benchmarks/components'
 import { pct, scoredNote } from '@/features/benchmarks/format'
-import type { SuiteMetrics } from '@/features/benchmarks/types'
+import type { SuiteMetrics, SuiteRun } from '@/features/benchmarks/types'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { api, loadErrorMessage, toApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 
 import { ExportButtons } from './ExportButtons'
@@ -32,8 +34,34 @@ interface BenchmarkReport {
     latency_ms: number | null }[]
 }
 
+const COLUMNS: Column<SuiteRun>[] = [
+  {
+    id: 'agent',
+    header: 'Benchmark run',
+    sort: (r) => `${r.agent_name} v${r.agent_version} on ${r.suite_name}`,
+    cell: (r) => (
+      <>
+        <Link to={`/reports/${r.id}`} className="font-medium hover:underline">{r.agent_name} v{r.agent_version} on {r.suite_name}</Link>
+        {r.is_demo ? <DemoBadge className="ml-2" /> : null}
+      </>
+    ),
+  },
+  { id: 'created', header: 'Started', descFirst: true, sort: (r) => Date.parse(r.created_at), cell: (r) => formatDateTime(r.created_at) },
+  { id: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <SuiteRunStatusBadge status={r.status} /> },
+  { id: 'runs', header: 'Runs', align: 'right', descFirst: true, sort: (r) => r.total_runs, cell: (r) => r.total_runs },
+  {
+    id: 'success',
+    header: 'Task success',
+    align: 'right',
+    descFirst: true,
+    sort: (r) => r.metrics?.task_success_rate,
+    cell: (r) => (r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'),
+  },
+]
+
 /** List of benchmark runs to report on. */
 export function ReportsPage() {
+  const navigate = useNavigate()
   const runs = useSuiteRuns()
   return (
     <div className="flex flex-col gap-6">
@@ -44,40 +72,24 @@ export function ReportsPage() {
           Single-run reports are on each run&apos;s page.
         </p>
       </div>
-      {runs.isPending ? <Skeleton className="h-40 w-full" /> : null}
-      {runs.isError ? <Alert variant="destructive"><AlertDescription>{toApiError(runs.error).message}</AlertDescription></Alert> : null}
-      {runs.data ? (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
-          <Table aria-label="Benchmark runs">
-            <TableHeader>
-              <TableRow>
-                <TableHead>Benchmark run</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Runs</TableHead>
-                <TableHead>Task success</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {runs.data.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <Link to={`/reports/${r.id}`} className="hover:underline">
-                      {r.agent_name} v{r.agent_version} on {r.suite_name} · {formatDateTime(r.created_at)}
-                    </Link>
-                    {r.is_demo ? <DemoBadge className="ml-2" /> : null}
-                  </TableCell>
-                  <TableCell><SuiteRunStatusBadge status={r.status} /></TableCell>
-                  <TableCell className="tabular-nums">{r.total_runs}</TableCell>
-                  <TableCell className="tabular-nums">{r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'}</TableCell>
-                </TableRow>
-              ))}
-              {runs.data.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">No benchmark runs yet: run a suite from Benchmarks.</TableCell></TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </div>
-      ) : null}
+      <DataTable
+        label="benchmark runs"
+        query={runs}
+        columns={COLUMNS}
+        rowKey={(r) => r.id}
+        onRowClick={(r) => void navigate(`/reports/${r.id}`)}
+        searchText={(r) => `${r.agent_name} v${r.agent_version} on ${r.suite_name} ${r.status}`}
+        initialSort={{ id: 'created', desc: true }}
+        empty={
+          <EmptyState
+            icon={FileBarChart}
+            title="No benchmark runs yet"
+            action={<Button size="sm" variant="outline" asChild><Link to="/suites">Go to benchmarks</Link></Button>}
+          >
+            Run a suite and its report appears here.
+          </EmptyState>
+        }
+      />
     </div>
   )
 }
@@ -89,9 +101,9 @@ export function BenchmarkReportPage() {
     queryKey: ['reports', 'suite-run', id],
     queryFn: async () => (await api.get<BenchmarkReport>(`/reports/suite-runs/${id}`, { params: { format: 'json' } })).data,
   })
-  if (report.isPending) return <Skeleton className="h-96 w-full" />
+  if (report.isPending) return <PageSkeleton tiles={8} />
   if (report.isError) {
-    return <Alert variant="destructive"><AlertDescription>{loadErrorMessage(report.error, 'report')}</AlertDescription></Alert>
+    return <ErrorState error={report.error} what="report" onRetry={() => void report.refetch()} retrying={report.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/reports">Back to reports</Link></Button>} />
   }
   const r = report.data
   const failures = Object.entries(r.failure_counts)

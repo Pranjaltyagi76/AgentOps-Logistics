@@ -3,15 +3,16 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DemoBadge } from '@/components/data-display'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { loadErrorMessage, toApiError } from '@/lib/api'
+import { toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
+import { toast } from '@/lib/toast'
 
 import { useCancelSuiteRun, useSuiteRun } from './api'
 import { MetricCards, SuiteRunStatusBadge } from './components'
@@ -23,9 +24,9 @@ export function SuiteRunPage() {
   const cancel = useCancelSuiteRun(id)
   const [error, setError] = useState<string | null>(null)
 
-  if (run.isPending) return <Skeleton className="h-64 w-full" />
+  if (run.isPending) return <PageSkeleton tiles={8} />
   if (run.isError) {
-    return <Alert variant="destructive"><AlertDescription>{loadErrorMessage(run.error, 'suite run')}</AlertDescription></Alert>
+    return <ErrorState error={run.error} what="suite run" onRetry={() => void run.refetch()} retrying={run.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/suites">Back to benchmarks</Link></Button>} />
   }
   const r = run.data
   const active = r.status === 'queued' || r.status === 'running'
@@ -55,7 +56,7 @@ export function SuiteRunPage() {
           {canCancel ? (
             <Button variant="outline" size="sm" disabled={cancel.isPending} onClick={() => {
               setError(null)
-              cancel.mutateAsync().catch((err: unknown) => setError(toApiError(err).message))
+              cancel.mutateAsync().then(() => toast.info('Cancel requested', { description: 'Runs that already started may still finish.' })).catch((err: unknown) => setError(toApiError(err).message))
             }}>
               <Ban aria-hidden /> Cancel suite run
             </Button>

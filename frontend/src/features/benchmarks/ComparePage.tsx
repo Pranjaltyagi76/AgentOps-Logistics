@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, ShieldAlert } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
+import { ErrorState } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Card, CardContent } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
@@ -8,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -102,7 +102,7 @@ export function ComparePage() {
       </div>
 
       {comparison.isError ? (
-        <Alert variant="destructive"><AlertDescription>{toApiError(comparison.error).message}</AlertDescription></Alert>
+        <ErrorState error={comparison.error} what="comparison" onRetry={() => void comparison.refetch()} retrying={comparison.isFetching} />
       ) : null}
       {comparison.isFetching && !c ? <Skeleton className="h-40 w-full" /> : null}
 

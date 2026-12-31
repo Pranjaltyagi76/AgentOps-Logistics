@@ -2,16 +2,17 @@ import { ArrowLeft, Save } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useActiveScenarios } from '@/features/scenarios/api'
 import { toApiError } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 import { useSaveSuite, useSuite } from './api'
 import type { Suite } from './types'
@@ -20,9 +21,9 @@ import type { Suite } from './types'
 export function SuiteEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const { id } = useParams()
   const existing = useSuite(mode === 'edit' ? id : undefined)
-  if (mode === 'edit' && existing.isPending) return <Skeleton className="h-64 w-full" />
+  if (mode === 'edit' && existing.isPending) return <PageSkeleton />
   if (mode === 'edit' && existing.isError) {
-    return <Alert variant="destructive"><AlertDescription>{toApiError(existing.error).message}</AlertDescription></Alert>
+    return <ErrorState error={existing.error} what="suite" onRetry={() => void existing.refetch()} retrying={existing.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/suites">Back to benchmarks</Link></Button>} />
   }
   return <SuiteForm mode={mode} initial={existing.data} />
 }
@@ -52,13 +53,17 @@ function SuiteForm({ mode, initial }: { mode: 'create' | 'edit'; initial?: Suite
         description,
         ...(byTag ? { tag, scenario_keys: null } : { scenario_keys: keys, tag: null }),
       })
+      toast.success(`Saved suite ${suite.name}`)
       navigate('/suites', { state: { saved: suite.id } })
     } catch (err) {
       setError(toApiError(err).message)
     }
   }
 
-  if (scenarios.isPending) return <Skeleton className="h-64 w-full" />
+  if (scenarios.isPending) return <PageSkeleton />
+  if (scenarios.isError) {
+    return <ErrorState error={scenarios.error} what="scenarios" onRetry={() => void scenarios.refetch()} retrying={scenarios.isFetching} />
+  }
 
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="mx-auto flex max-w-3xl flex-col gap-6">

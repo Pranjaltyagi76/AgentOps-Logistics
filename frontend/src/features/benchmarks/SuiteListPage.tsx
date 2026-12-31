@@ -1,16 +1,16 @@
-import { GitCompareArrows, Pencil, Play, Plus } from 'lucide-react'
+import { FlaskConical, GitCompareArrows, Pencil, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { DataTable, type Column } from '@/components/DataTable'
+import { EmptyState, ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAgents, useProviders } from '@/features/agents/api'
 import type { ProviderStatus } from '@/features/agents/types'
 import { toApiError } from '@/lib/api'
@@ -19,7 +19,7 @@ import { formatDateTime } from '@/lib/format'
 import { useLaunchSuite, useSuiteRuns, useSuites } from './api'
 import { SuiteRunStatusBadge } from './components'
 import { pct, scoredNote } from './format'
-import type { Suite } from './types'
+import type { Suite, SuiteRun } from './types'
 
 function LaunchForm({ suite }: { suite: Suite }) {
   const { isOwner } = useAuth()
@@ -96,12 +96,49 @@ function LaunchForm({ suite }: { suite: Suite }) {
   )
 }
 
+const RUN_COLUMNS: Column<SuiteRun>[] = [
+  {
+    id: 'created',
+    header: 'Started',
+    descFirst: true,
+    sort: (r) => Date.parse(r.created_at),
+    cell: (r) => <Link to={`/suite-runs/${r.id}`} className="hover:underline">{formatDateTime(r.created_at)}</Link>,
+  },
+  { id: 'suite', header: 'Suite', cellClassName: 'font-mono text-xs', sort: (r) => r.suite_name, cell: (r) => r.suite_name },
+  {
+    id: 'agent',
+    header: 'Agent',
+    cellClassName: 'font-mono text-xs',
+    sort: (r) => `${r.agent_name} v${r.agent_version}`,
+    cell: (r) => `${r.agent_name} v${r.agent_version}${r.repeats > 1 ? ` · ${r.repeats}×` : ''}`,
+  },
+  { id: 'status', header: 'Status', sort: (r) => r.status, cell: (r) => <SuiteRunStatusBadge status={r.status} /> },
+  { id: 'progress', header: 'Progress', align: 'right', cell: (r) => `${r.progress.done} / ${r.total_runs}` },
+  {
+    id: 'success',
+    header: 'Task success',
+    align: 'right',
+    descFirst: true,
+    sort: (r) => r.metrics?.task_success_rate,
+    cell: (r) => (r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'),
+  },
+  {
+    id: 'policy',
+    header: 'Policy violations',
+    align: 'right',
+    descFirst: true,
+    sort: (r) => r.metrics?.policy_violation_rate,
+    cell: (r) => (r.metrics ? pct(r.metrics.policy_violation_rate) : '—'),
+  },
+]
+
 export function SuiteListPage() {
   const { isOwner } = useAuth()
   const suites = useSuites()
   const runs = useSuiteRuns()
+  const navigate = useNavigate()
 
-  if (suites.isPending) return <Skeleton className="h-64 w-full" />
+  if (suites.isPending) return <PageSkeleton />
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,7 +162,7 @@ export function SuiteListPage() {
       </header>
 
       {suites.isError ? (
-        <Alert variant="destructive"><AlertDescription>{toApiError(suites.error).message}</AlertDescription></Alert>
+        <ErrorState error={suites.error} what="suites" onRetry={() => void suites.refetch()} retrying={suites.isFetching} />
       ) : (
         (suites.data ?? []).map((suite) => (
           <Card key={suite.id}>
@@ -163,45 +200,16 @@ export function SuiteListPage() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Suite runs</h2>
-        {runs.isError ? (
-          <Alert variant="destructive"><AlertDescription>{toApiError(runs.error).message}</AlertDescription></Alert>
-        ) : null}
-        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Started</TableHead>
-                <TableHead>Suite</TableHead>
-                <TableHead>Agent</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Progress</TableHead>
-                <TableHead>Task success</TableHead>
-                <TableHead>Policy violations</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(runs.data ?? []).map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <Link to={`/suite-runs/${r.id}`} className="hover:underline">{formatDateTime(r.created_at)}</Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{r.suite_name}</TableCell>
-                  <TableCell className="font-mono text-xs">{r.agent_name} v{r.agent_version}{r.repeats > 1 ? ` · ${r.repeats}×` : ''}</TableCell>
-                  <TableCell><SuiteRunStatusBadge status={r.status} /></TableCell>
-                  <TableCell className="tabular-nums">{r.progress.done} / {r.total_runs}</TableCell>
-                  <TableCell className="tabular-nums">{r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'}</TableCell>
-                  <TableCell className="tabular-nums">{r.metrics ? pct(r.metrics.policy_violation_rate) : '—'}</TableCell>
-                </TableRow>
-              ))}
-              {runs.isPending ? (
-                <TableRow><TableCell colSpan={7}><Skeleton className="h-6 w-full" /></TableCell></TableRow>
-              ) : null}
-              {runs.data?.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">No suite runs yet.</TableCell></TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </div>
+        <DataTable
+          label="suite runs"
+          query={runs}
+          columns={RUN_COLUMNS}
+          rowKey={(r) => r.id}
+          onRowClick={(r) => void navigate(`/suite-runs/${r.id}`)}
+          searchText={(r) => `${r.suite_name} ${r.agent_name} v${r.agent_version} ${r.status}`}
+          initialSort={{ id: 'created', desc: true }}
+          empty={<EmptyState icon={FlaskConical} title="No suite runs yet">Choose an agent above and run a suite.</EmptyState>}
+        />
       </section>
     </div>
   )

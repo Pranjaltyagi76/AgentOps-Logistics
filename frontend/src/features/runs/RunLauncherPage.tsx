@@ -3,12 +3,12 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAgents, useProviders } from '@/features/agents/api'
 import type { ProviderStatus } from '@/features/agents/types'
 import { useActiveScenarios } from '@/features/scenarios/api'
@@ -54,10 +54,10 @@ export function RunLauncherPage() {
     }
   }
 
-  if (agents.isPending || scenarios.isPending) return <Skeleton className="h-64 w-full" />
+  if (agents.isPending || scenarios.isPending) return <PageSkeleton />
   const loadError = agents.error ?? scenarios.error
   if (loadError) {
-    return <Alert variant="destructive"><AlertDescription>Could not load agents or scenarios: {toApiError(loadError).message}</AlertDescription></Alert>
+    return <ErrorState error={loadError} what="agents and scenarios" onRetry={() => { void agents.refetch(); void scenarios.refetch() }} />
   }
 
   return (

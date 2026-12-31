@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { downloadFile, toApiError } from '@/lib/api'
+import { toast } from '@/lib/toast'
 
 /** JSON and CSV downloads for a run or benchmark report (FR-10.2). */
 export function ExportButtons({ path, basename }: { path: string; basename: string }) {
@@ -14,6 +15,7 @@ export function ExportButtons({ path, basename }: { path: string; basename: stri
     setError(null)
     try {
       await downloadFile(path, { format }, `${basename}.${format}`)
+      toast.success(`Exported ${format.toUpperCase()}`, { description: `${basename}.${format}` })
     } catch (err) {
       setError(toApiError(err).message)
     } finally {

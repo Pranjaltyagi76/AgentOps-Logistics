@@ -2,6 +2,7 @@ import { ArrowLeft, CheckCircle2, Save } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,7 +10,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { toApiError } from '@/lib/api'
 
@@ -46,13 +46,9 @@ export function AgentEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const agent = useAgent(id, mode === 'edit')
   const tools = useToolNames()
 
-  if (tools.isPending || (mode === 'edit' && agent.isPending)) return <Skeleton className="h-96 w-full" />
+  if (tools.isPending || (mode === 'edit' && agent.isPending)) return <PageSkeleton />
   if (tools.isError || (mode === 'edit' && agent.isError)) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{toApiError(tools.error ?? agent.error).message}</AlertDescription>
-      </Alert>
-    )
+    return <ErrorState error={tools.error ?? agent.error} what="agent" onRetry={() => { void tools.refetch(); if (mode === 'edit') void agent.refetch() }} back={<Button variant="outline" size="sm" asChild><Link to="/agents">Back to agents</Link></Button>} />
   }
   const initial: AgentConfig =
     mode === 'edit' && agent.data ? agent.data.config : { ...DEFAULTS, tools: tools.data }

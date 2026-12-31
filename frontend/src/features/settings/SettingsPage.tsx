@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
 
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { api, toApiError } from '@/lib/api'
+import { api } from '@/lib/api'
 import type { components } from '@/lib/api-schema'
 import { humanize } from '@/lib/format'
 
@@ -41,9 +40,9 @@ export function SettingsPage() {
     queryKey: ['settings', 'status'],
     queryFn: async () => (await api.get<SettingsStatus>('/settings/status')).data,
   })
-  if (status.isPending) return <Skeleton className="h-64 w-full" />
+  if (status.isPending) return <PageSkeleton />
   if (status.isError) {
-    return <Alert variant="destructive"><AlertDescription>{toApiError(status.error).message}</AlertDescription></Alert>
+    return <ErrorState error={status.error} what="settings" onRetry={() => void status.refetch()} retrying={status.isFetching} />
   }
   const s = status.data
   const used = s.usage_today

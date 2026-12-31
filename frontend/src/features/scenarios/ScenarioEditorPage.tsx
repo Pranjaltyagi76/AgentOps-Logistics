@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -14,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { toApiError } from '@/lib/api'
 
 import { useSaveScenario, useScenario, useScenarioSource, validateScenario } from './api'
@@ -67,13 +67,9 @@ export function ScenarioEditorPage({ mode }: { mode: Mode }) {
   if (!editing) {
     return <EditorForm mode="create" id="" initialText={JSON.stringify(NEW_SCENARIO_TEMPLATE, null, 2)} />
   }
-  if (source.isPending || detail.isPending) return <Skeleton className="h-[60vh] w-full" />
+  if (source.isPending || detail.isPending) return <PageSkeleton />
   if (source.isError || detail.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertDescription>{toApiError(source.error ?? detail.error).message}</AlertDescription>
-      </Alert>
-    )
+    return <ErrorState error={source.error ?? detail.error} what="scenario" onRetry={() => { void source.refetch(); void detail.refetch() }} back={<Button variant="outline" size="sm" asChild><Link to="/scenarios">Back to scenarios</Link></Button>} />
   }
   return (
     <EditorForm

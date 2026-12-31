@@ -3,16 +3,17 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { toApiError, isMissing, loadErrorMessage } from '@/lib/api'
+import { toApiError } from '@/lib/api'
 import { downloadJson } from '@/lib/download'
 import { formatDateTime, humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { toast } from '@/lib/toast'
 
 import {
   fetchScenarioSource,
@@ -42,24 +43,9 @@ export function ScenarioDetailPage() {
   const archive = useSetScenarioArchived()
   const [error, setError] = useState<string | null>(null)
 
-  if (scenario.isPending) {
-    return (
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-40 w-full" />
-      </div>
-    )
-  }
+  if (scenario.isPending) return <PageSkeleton />
   if (scenario.isError) {
-    const err = toApiError(scenario.error)
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>{isMissing(err) ? 'Scenario not found' : 'Could not load scenario'}</AlertTitle>
-        <AlertDescription>
-          {loadErrorMessage(err, 'scenario')} <Link to="/scenarios" className="underline">Back to scenarios</Link>
-        </AlertDescription>
-      </Alert>
-    )
+    return <ErrorState error={scenario.error} what="scenario" onRetry={() => void scenario.refetch()} retrying={scenario.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/scenarios">Back to scenarios</Link></Button>} />
   }
 
   const s = scenario.data
@@ -136,7 +122,9 @@ export function ScenarioDetailPage() {
               size="sm"
               variant="outline"
               disabled={archive.isPending}
-              onClick={() => void run(async () => { await archive.mutateAsync({ id: s.id, archived: !archived }) })}
+              onClick={() => void run(async () => { await archive.mutateAsync({ id: s.id, archived: !archived })
+                toast.success(archived ? `Restored ${s.scenario_key}` : `Archived ${s.scenario_key}`)
+              })}
             >
               {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
               {archived ? 'Restore' : 'Archive'}

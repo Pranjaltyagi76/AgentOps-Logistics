@@ -3,15 +3,16 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ErrorState, PageSkeleton } from '@/components/states'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { LockedBadge, StatusBadge } from '@/features/scenarios/badges'
-import { loadErrorMessage, toApiError } from '@/lib/api'
+import { toApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { toast } from '@/lib/toast'
 
 import { useAgent, useCloneAgent, useSetAgentArchived } from './api'
 import { ProviderBadge } from './components'
@@ -35,16 +36,9 @@ export function AgentDetailPage() {
   const archive = useSetAgentArchived()
   const [error, setError] = useState<string | null>(null)
 
-  if (agent.isPending) return <Skeleton className="h-64 w-full" />
+  if (agent.isPending) return <PageSkeleton />
   if (agent.isError) {
-    return (
-      <Alert variant="destructive">
-        <AlertTitle>Could not load agent</AlertTitle>
-        <AlertDescription>
-          {loadErrorMessage(agent.error, 'agent')} <Link to="/agents" className="underline">Back to agents</Link>
-        </AlertDescription>
-      </Alert>
-    )
+    return <ErrorState error={agent.error} what="agent" onRetry={() => void agent.refetch()} retrying={agent.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/agents">Back to agents</Link></Button>} />
   }
   const a = agent.data
   const c = a.config
@@ -104,7 +98,9 @@ export function AgentDetailPage() {
               size="sm"
               variant="outline"
               disabled={archive.isPending}
-              onClick={() => void run(async () => { await archive.mutateAsync({ id: a.id, archived: !archived }) })}
+              onClick={() => void run(async () => { await archive.mutateAsync({ id: a.id, archived: !archived })
+                toast.success(archived ? `Restored ${a.name}` : `Archived ${a.name}`)
+              })}
             >
               {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
               {archived ? 'Restore' : 'Archive'}
