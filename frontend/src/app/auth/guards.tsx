@@ -20,7 +20,7 @@ export function RequireOwner({ children }: { children: ReactNode }) {
     return (
       <Alert className="mx-auto max-w-xl">
         <AlertTitle>Owner access required</AlertTitle>
-        <AlertDescription>The demo viewer can browse scenarios but not change them.</AlertDescription>
+        <AlertDescription>Demo viewers can look at everything here but not change it. Sign in as the owner to edit.</AlertDescription>
       </Alert>
     )
   }

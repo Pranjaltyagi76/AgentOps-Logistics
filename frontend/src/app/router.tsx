@@ -21,6 +21,7 @@ import { ScenarioListPage } from '@/features/scenarios/ScenarioListPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { StatusPage } from '@/features/status/StatusPage'
 
+import { ErrorPage } from './ErrorPage'
 import { RequireAuth, RequireOwner } from './auth/guards'
 import { AgentEditorRoute, EditorRoute } from './EditorRoute'
 import { AppShell } from './layout/AppShell'
@@ -31,8 +32,10 @@ const ComponentsPage = import.meta.env.DEV
   ? lazy(() => import('@/features/dev/ComponentsPage').then((m) => ({ default: m.ComponentsPage })))
   : null
 
+const Crash = import.meta.env.DEV ? lazy(() => import('@/features/dev/Crash').then((m) => ({ default: m.Crash }))) : null
+
 export const routes = [
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <LoginPage />, errorElement: <ErrorPage /> },
   {
     path: '/',
     element: (
@@ -40,7 +43,9 @@ export const routes = [
         <AppShell />
       </RequireAuth>
     ),
-    children: [
+    // Reached only if the shell itself crashes; a page that crashes is caught below, inside the shell.
+    errorElement: <ErrorPage />,
+    children: [{ errorElement: <ErrorPage />, children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'reports', element: <ReportsPage /> },
@@ -66,9 +71,9 @@ export const routes = [
       { path: 'compare', element: <RegressionsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'status', element: <StatusPage /> },
-      ...(ComponentsPage ? [{ path: 'dev/components', element: <Suspense><ComponentsPage /></Suspense> }] : []),
+      ...(ComponentsPage && Crash ? [{ path: 'dev/components', element: <Suspense><ComponentsPage /></Suspense> }, { path: 'dev/crash', element: <Suspense><Crash /></Suspense> }] : []),
       { path: '*', element: <NotFoundPage /> },
-    ],
+    ] }],
   },
 ]
 

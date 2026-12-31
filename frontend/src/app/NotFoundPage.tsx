@@ -1,13 +1,24 @@
-import { Link } from 'react-router'
+import { SearchX } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
+
+import { Button } from '@/components/ui/button'
+
+import { PageMessage } from './PageMessage'
 
 export function NotFoundPage() {
+  const { pathname } = useLocation()
   return (
-    <div className="mx-auto max-w-md py-16 text-center">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <p className="mt-2 text-sm text-muted-foreground">This page doesn’t exist. Check the link.</p>
-      <Link to="/" className="mt-6 inline-block text-sm underline underline-offset-4">
-        Back to the overview
-      </Link>
-    </div>
+    <PageMessage
+      icon={SearchX}
+      title="Page not found"
+      actions={
+        <>
+          <Button asChild><Link to="/dashboard">Go to the overview</Link></Button>
+          <Button variant="outline" asChild><Link to="/runs">See all runs</Link></Button>
+        </>
+      }
+    >
+      Nothing is at <code className="wrap-anywhere text-foreground">{pathname}</code>. Check the link, or search for the page at the top.
+    </PageMessage>
   )
 }
