@@ -40,7 +40,7 @@ class ScenarioVersionOut(BaseModel):
 class ScenarioDetailOut(ScenarioSummaryOut):
     created_at: datetime
     versions: list[ScenarioVersionOut]
-    # Customer message, visible context, mock data, tools, documents, description, as_of.
+    # Customer message, visible context, mock data, tools, documents, as_of (+ description: owner).
     visible: dict[str, Any]
     # Ground truth, evaluation, fault injection, author note. Owner only; null for viewers.
     hidden: dict[str, Any] | None

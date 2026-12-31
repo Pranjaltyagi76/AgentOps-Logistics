@@ -104,6 +104,8 @@ def test_viewer_never_receives_ground_truth(
 
     owner = api.get(f"{BASE}/{created['id']}", headers=owner_headers).json()
     assert owner["hidden"]["ground_truth"]["root_cause"] == "hub_congestion"
+    # The author's description often states the expected action, so only the owner gets it.
+    assert "description" not in body["visible"] and owner["visible"]["description"]
     assert owner["can_edit"] is True
 
 

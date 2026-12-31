@@ -184,7 +184,7 @@ export function ScenarioDetailPage() {
         </TabsList>
 
         <TabsContent value="customer" className="mt-4 flex flex-col gap-4">
-          <p className="max-w-3xl text-sm text-muted-foreground">{v.description}</p>
+          {v.description ? <p className="max-w-3xl text-sm text-muted-foreground">{v.description}</p> : null}
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Customer message</CardTitle>

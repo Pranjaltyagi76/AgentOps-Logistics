@@ -57,9 +57,10 @@ def _summary(row: Scenario) -> ScenarioSummaryOut:
     )
 
 
-def _redact_people(visible: dict[str, Any]) -> dict[str, Any]:
-    """Masks recipient names for viewers (data is synthetic; this demonstrates NFR-06)."""
-    return redact_pii(visible)
+def _viewer_view(visible: dict[str, Any]) -> dict[str, Any]:
+    """What viewers get: recipient names masked (NFR-06), and no author's description,
+    because it often states the expected cause or action."""
+    return redact_pii({k: v for k, v in visible.items() if k != "description"})
 
 
 def _detail(service: ScenarioService, row: Scenario, principal: Principal) -> ScenarioDetailOut:
@@ -84,7 +85,7 @@ def _detail(service: ScenarioService, row: Scenario, principal: Principal) -> Sc
             )
             for v in versions
         ],
-        visible=spec.visible_view() if principal.is_owner else _redact_people(spec.visible_view()),
+        visible=spec.visible_view() if principal.is_owner else _viewer_view(spec.visible_view()),
         hidden=hidden,
         can_edit=principal.is_owner and versions[0].id == row.id,
     )

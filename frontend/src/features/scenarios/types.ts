@@ -79,7 +79,8 @@ export interface VisibleScenario {
   scenario_id: string
   version: number
   title: string
-  description: string
+  /** Owner only: it often states the expected cause or action. */
+  description?: string
   category: string
   difficulty: Difficulty
   as_of: string
