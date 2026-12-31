@@ -236,6 +236,20 @@ Findings:           every warm API budget is met; end to end, distance (India �
 Actions:            seeding moved to the background (Phase 11); the waking banner covers the minute; no keep-alive
                     pinging (deployment.md §5). Memory stays unmeasured until a paid plan or an in-app RSS readout.
 
+### Review 6 — interface redesign (Phase 13, 2026-12-31, local only)
+
+20 requests each from the browser to the local API (Windows laptop, local Postgres, about 190 runs):
+
+| Metric | Target | Measured | Status |
+|---|---|---|---|
+| `GET /dashboard/summary` p95 | ≤ 800 ms | 39 ms | met |
+| `GET /dashboard/trends?days=90` p95 (new) | ≤ 800 ms | 24 ms | met |
+| `GET /failures?days=90&limit=25` p95 (new) | ≤ 300 ms | 33 ms | met |
+| Frontend initial JS | ≤ 300 KB gzip | 268 KB (was 215 KB) | met, 32 KB left |
+
+The two targets marked new reuse the budgets of the summary and of list endpoints. Production timings and
+Lighthouse have not been repeated since Review 5. If initial JS grows further, load pages on demand first.
+
 ## 8. Known hotspots and optimisation playbook
 
 | Hotspot | Likely cause | First remedy |
@@ -246,4 +260,4 @@ Actions:            seeding moved to the background (Phase 11); the waking banne
 | Gemini latency/429s | free-tier RPM | lower concurrency to 1 for LLM, token-bucket throttle, fewer steps via better prompt |
 | Neon wake latency | compute autosuspend | `pool_pre_ping`, short connect timeout + one retry, UI waking banner |
 | Memory pressure | heavy imports (LangChain extras) | import only needed integrations; no local embedding models on free instance |
-| Bundle size | Monaco editor, Recharts | lazy-load the editor and chart routes |
+| Bundle size | all pages in one chunk (the editor is already separate) | load page routes on demand |

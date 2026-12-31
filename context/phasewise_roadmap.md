@@ -26,6 +26,7 @@
 | 10 | RAG and expanded scenarios (30+) | ✅ done (2026-11-16) | 9 |
 | 11 | Deployment | ✅ done (2026-11-16; live Gemini run 2026-11-18) | 10 |
 | 12 | Portfolio polish | ✅ done (2026-11-18; demo video skipped, script kept) | 11 |
+| 13 | Interface redesign | ✅ done (2026-12-31) | – |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done (acceptance verified). Update this table at the end of every phase.
 
@@ -513,6 +514,27 @@ Still open
 - [x] A Gemini result on the live site: `llm-4` suite run `92000c81` (2026-11-18): 1 PASS (93.3), 3 platform errors
   (2 × 504 deadline, 1 × daily quota). Also closes Phase 11's "owner can run Gemini within cap"
 - [x] Database and trace size on Neon: 11 MB (~1 % of the free tier), 12 KB of trace per run (budget 250 KB)
+
+---
+
+## Phase 13 — Interface redesign
+
+**Goal:** a dark, presentation-ready interface over the existing API, with no page or URL lost and no new package.
+
+Done (2026-12-31)
+- [x] App shell (grouped sidebar, Ctrl+K search, system health), shared charts, tables, drawer and states
+- [x] Overview, Runs and traces, Evaluations, Failures, Benchmarks, Regressions, Reports, Agents, Settings,
+  System status and Login rebuilt; Failures, Evaluations and Regressions are new pages
+- [x] Two read-only endpoints: `GET /dashboard/trends`, `GET /failures` (viewers never get expected answers)
+- [x] Light theme and preferences saved in the browser; crash, not-found and owner-only pages
+- [x] Every page opened as demo viewer at 375 and 1440 px: no sideways page overflow, no unnamed control; text
+  contrast at least 4.5:1 (3:1 for large text) in both themes, by a scripted check
+
+Results: backend 423 tests (+2 opt-in `llm`), frontend 104 tests; lint, typecheck and build clean.
+Initial JS 268 KB gzip (budget 300 KB).
+
+Not checked: owner-only screens in a browser (covered by tests only), printed output on paper or PDF, Lighthouse
+and production timings after the redesign.
 
 ---
 

@@ -383,23 +383,36 @@ Prefix `/api/v1`. Endpoint list in PROJECT.md §15, plus:
 
 ```text
 frontend/src/
-├── main.tsx  app/ (router.tsx, providers.tsx, layout/AppShell.tsx)
+├── main.tsx  app/ (router.tsx, providers.tsx, auth/, ErrorPage, NotFoundPage)
+│             layout/ (AppShell, nav.ts, CommandPalette (Ctrl+K), Breadcrumbs, HealthIndicator, UserMenu)
 ├── lib/      api.ts (axios instance, auth header, error normalisation), api-schema.ts (generated from
-│             openapi.json by openapi-typescript; CI checks it), session.ts, format.ts, slowRequests.ts
-├── components/ ui/ (shadcn), StatusBadge, VerdictBadge, DemoDataBadge, JsonExpander, EmptyState, ErrorState
+│             openapi.json by openapi-typescript; CI checks it), session.ts, format.ts, slowRequests.ts,
+│             preferences.ts (theme, sidebar, Overview defaults; localStorage), theme.ts, toast.ts, sort.ts
+├── components/ ui/ (shadcn), charts/ (SVG, no chart library), DataTable, states (loading/empty/error),
+│             ScopeControls, data-display, JsonExpander
 └── features/
-    ├── dashboard/   DashboardPage (KPI tiles, failure-type and agent-version meter lists, recent activity)
-    ├── scenarios/   ScenarioListPage, ScenarioDetailPage, ScenarioEditorPage (JSON editor + validate)
-    ├── agents/      AgentListPage, AgentDetailPage, AgentEditor
-    ├── runs/        RunLauncherPage, RunDetailPage, TraceTimeline, ToolCallCard, AssertionList, FailureReportPanel
-    ├── benchmarks/  SuiteListPage, SuiteRunPage, ComparisonPage
-    ├── reports/     ReportPage, ExportControls
-    └── settings/    SettingsPage
+    ├── dashboard/    DashboardPage ("Overview": period figures, trend charts, KPI definitions and SQL)
+    ├── runs/         RunListPage, RunLauncherPage, RunDetailPage (tabs Trace, Checks, Failures, Details)
+    ├── failures/     FailuresPage, FindingDrawer, fixes.ts (suggested fix per failure type)
+    ├── evaluations/  EvaluationsPage (launch and list suite runs), ResultMatrix
+    ├── scenarios/    ScenarioListPage, ScenarioDetailPage, ScenarioEditorPage (JSON editor + validate)
+    ├── benchmarks/   SuiteListPage, BenchmarkPage (ranking per suite), SuiteRunPage, SuiteEditorPage
+    ├── regressions/  RegressionsPage (automatic checks, checks.ts), ComparisonView, PairDrawer (two traces)
+    ├── reports/      ReportsPage, BenchmarkReportPage (printable), ExportButtons
+    ├── agents/       AgentListPage, AgentDetailPage (tabs Overview, Configuration, Versions), AgentEditorPage
+    ├── settings/  status/  auth/   SettingsPage, StatusPage, LoginPage
+    └── dev/          component gallery and crash test; development builds only
 ```
 
-Routes: `/` dashboard · `/scenarios` · `/scenarios/:id` · `/scenarios/:id/edit` · `/agents` · `/agents/:id` ·
-`/runs/new` · `/runs/:id` · `/failures` · `/evaluations` · `/suites` · `/suites/:id` · `/suite-runs/:id` · `/compare?baseline=&candidate=` · `/reports/:suiteRunId` · `/settings` · `/login`.
+Routes: `/login` · `/` → `/dashboard` · `/runs` · `/runs/new` · `/runs/:id` · `/failures` · `/evaluations` ·
+`/suite-runs/:id` · `/scenarios` · `/scenarios/new` · `/scenarios/:id` · `/scenarios/:id/edit` · `/suites` ·
+`/suites/new` · `/suites/:id` · `/suites/:id/edit` · `/compare?baseline=&candidate=` · `/reports` ·
+`/reports/:suiteRunId` · `/agents` · `/agents/new` · `/agents/:id` · `/agents/:id/edit` · `/settings` ·
+`/status`. Filters and tabs are kept in the URL, so a view can be linked.
 
+- Design tokens (colours, type, both themes) live in `index.css`; status colours always come with a label.
+- A page that crashes is caught inside the shell, so the navigation keeps working.
+- The automatic regression checks and suite rankings are computed in the browser from stored suite-run results.
 - Server state only through TanStack Query; run detail polls every 1.5 s while `status ∈ {queued, running}`.
 - Role-aware UI hides owner-only actions, but the backend is the enforcement point.
 - A global "backend waking up" banner when the first request exceeds 5 s.
