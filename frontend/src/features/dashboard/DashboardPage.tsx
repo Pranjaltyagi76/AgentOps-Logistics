@@ -5,10 +5,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '@/app/auth/context'
 import { DataTable, type Column } from '@/components/DataTable'
 import { DemoBadge, MeterBar } from '@/components/data-display'
+import { ScopeToggles, Segmented } from '@/components/ScopeControls'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -114,30 +114,20 @@ export function DashboardPage() {
         </header>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
-          <div role="group" aria-label="Period" className="inline-flex rounded-lg bg-muted p-[3px]">
-            {PERIODS.map((p) => (
-              <button
-                key={p.days}
-                type="button"
-                aria-pressed={p === period}
-                onClick={() => set('days', p.days === DEFAULT_DAYS ? null : String(p.days))}
-                className={cn(
-                  'rounded-md px-2.5 py-1 font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60',
-                  p === period && 'bg-card text-foreground shadow-card',
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center gap-2">
-            <Checkbox checked={scope.include_demo} onCheckedChange={(v) => set('demo', v === true ? null : '0')} aria-label="Include demo data" />
-            Demo data{d.demo_runs ? ` (${d.demo_runs} runs)` : ''}
-          </label>
-          <label className="flex items-center gap-2">
-            <Checkbox checked={scope.include_visitors} onCheckedChange={(v) => set('visitors', v === true ? '1' : null)} aria-label="Include visitor runs" />
-            Visitor runs{d.visitor_runs ? ` (${d.visitor_runs})` : ''}
-          </label>
+          <Segmented
+            label="Period"
+            options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))}
+            value={String(period.days)}
+            onChange={(v) => set('days', v === String(DEFAULT_DAYS) ? null : v)}
+          />
+          <ScopeToggles
+            demo={scope.include_demo}
+            visitors={scope.include_visitors}
+            demoRuns={d.demo_runs}
+            visitorRuns={d.visitor_runs}
+            onDemo={(on) => set('demo', on ? null : '0')}
+            onVisitors={(on) => set('visitors', on ? '1' : null)}
+          />
         </div>
         {scope.include_demo && d.demo_runs > 0 ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

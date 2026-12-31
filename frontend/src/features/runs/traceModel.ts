@@ -1,4 +1,50 @@
+import { humanize } from '@/lib/format'
+
 import type { TraceEvent } from './types'
+
+export type Obj = Record<string, unknown>
+export const asObj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
+
+const LABELS: Record<string, string> = {
+  run_started: 'Run started',
+  agent_input: 'Agent input',
+  agent_turn: 'Agent turn',
+  tool_result: 'Tool call',
+  tool_error: 'Tool error',
+  policy_denied: 'Blocked by policy',
+  outcome_submitted: 'Outcome submitted',
+  outcome_invalid: 'Invalid outcome',
+  limit_exceeded: 'Stopped',
+  run_error: 'Run error',
+  run_finished: 'Run finished',
+}
+
+export const stepLabel = (eventType: string) => LABELS[eventType] ?? humanize(eventType)
+
+/** One line that says what happened. */
+export function stepPreview(event: TraceEvent): string {
+  const input = asObj(event.input)
+  const output = asObj(event.output)
+  const error = asObj(event.error)
+  switch (event.event_type) {
+    case 'agent_input':
+      return String(input.customer_message ?? '')
+    case 'agent_turn': {
+      const calls = Array.isArray(output.tool_calls) ? (output.tool_calls as Obj[]) : []
+      return calls.length ? `→ ${calls.map((c) => String(c.name)).join(', ')}` : String(output.text ?? '')
+    }
+    case 'tool_result':
+      return Object.values(asObj(input.arguments)).map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(', ')
+    case 'outcome_submitted':
+      return `${String(output.root_cause)}${output.escalation ? ', escalated' : ''}`
+    case 'limit_exceeded':
+      return humanize(String(output.reason))
+    case 'run_finished':
+      return humanize(String(output.status))
+    default:
+      return String(error.message ?? '')
+  }
+}
 
 /** What a step is, for the filter and the bar colour. */
 export type StepKind = 'model' | 'tool' | 'problem' | 'other'

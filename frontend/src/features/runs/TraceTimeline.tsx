@@ -27,23 +27,23 @@ import { humanize } from '@/lib/format'
 import { matchesQuery } from '@/lib/sort'
 import { cn } from '@/lib/utils'
 
-import { formatMs, refSeq, stepKind, timeByKind, traceSpans, type Span, type StepKind } from './traceModel'
+import { asObj, formatMs, refSeq, stepKind, stepLabel, stepPreview, timeByKind, traceSpans, type Obj, type Span, type StepKind } from './traceModel'
 import type { TraceEvent } from './types'
 
 type Tone = 'neutral' | 'agent' | 'tool' | 'warn' | 'danger' | 'success'
 
-const META: Record<string, { label: string; icon: LucideIcon; tone: Tone }> = {
-  run_started: { label: 'Run started', icon: Play, tone: 'neutral' },
-  agent_input: { label: 'Agent input', icon: FileInput, tone: 'neutral' },
-  agent_turn: { label: 'Agent turn', icon: Bot, tone: 'agent' },
-  tool_result: { label: 'Tool call', icon: Wrench, tone: 'tool' },
-  tool_error: { label: 'Tool error', icon: AlertTriangle, tone: 'warn' },
-  policy_denied: { label: 'Blocked by policy', icon: ShieldAlert, tone: 'danger' },
-  outcome_submitted: { label: 'Outcome submitted', icon: Flag, tone: 'success' },
-  outcome_invalid: { label: 'Invalid outcome', icon: AlertTriangle, tone: 'warn' },
-  limit_exceeded: { label: 'Stopped', icon: CircleStop, tone: 'warn' },
-  run_error: { label: 'Run error', icon: XOctagon, tone: 'danger' },
-  run_finished: { label: 'Run finished', icon: Flag, tone: 'neutral' },
+const META: Record<string, { icon: LucideIcon; tone: Tone }> = {
+  run_started: { icon: Play, tone: 'neutral' },
+  agent_input: { icon: FileInput, tone: 'neutral' },
+  agent_turn: { icon: Bot, tone: 'agent' },
+  tool_result: { icon: Wrench, tone: 'tool' },
+  tool_error: { icon: AlertTriangle, tone: 'warn' },
+  policy_denied: { icon: ShieldAlert, tone: 'danger' },
+  outcome_submitted: { icon: Flag, tone: 'success' },
+  outcome_invalid: { icon: AlertTriangle, tone: 'warn' },
+  limit_exceeded: { icon: CircleStop, tone: 'warn' },
+  run_error: { icon: XOctagon, tone: 'danger' },
+  run_finished: { icon: Flag, tone: 'neutral' },
 }
 
 const TONE: Record<Tone, string> = {
@@ -54,9 +54,6 @@ const TONE: Record<Tone, string> = {
   danger: 'border-l-danger',
   success: 'border-l-success',
 }
-
-type Obj = Record<string, unknown>
-const asObj = (v: unknown): Obj => (v && typeof v === 'object' ? (v as Obj) : {})
 
 function Evidence({ ids }: { ids: string[] }) {
   if (!ids.length) return null
@@ -197,31 +194,6 @@ function Body({ event }: { event: TraceEvent }) {
   }
 }
 
-/** One line that says what happened, for the collapsed row. */
-function preview(event: TraceEvent): string {
-  const input = asObj(event.input)
-  const output = asObj(event.output)
-  const error = asObj(event.error)
-  switch (event.event_type) {
-    case 'agent_input':
-      return String(input.customer_message ?? '')
-    case 'agent_turn': {
-      const calls = Array.isArray(output.tool_calls) ? (output.tool_calls as Obj[]) : []
-      return calls.length ? `→ ${calls.map((c) => String(c.name)).join(', ')}` : String(output.text ?? '')
-    }
-    case 'tool_result':
-      return Object.values(asObj(input.arguments)).map((v) => (typeof v === 'string' ? v : JSON.stringify(v))).join(', ')
-    case 'outcome_submitted':
-      return `${String(output.root_cause)}${output.escalation ? ', escalated' : ''}`
-    case 'limit_exceeded':
-      return humanize(String(output.reason))
-    case 'run_finished':
-      return humanize(String(output.status))
-    default:
-      return String(error.message ?? '')
-  }
-}
-
 const KINDS: { kind: StepKind; label: string; bar: string }[] = [
   { kind: 'model', label: 'Agent turns', bar: 'bg-chart-1' },
   { kind: 'tool', label: 'Tool calls', bar: 'bg-chart-2' },
@@ -237,7 +209,8 @@ function Row({ event, span, total, open, target, onToggle }: {
   target: boolean
   onToggle: () => void
 }) {
-  const meta = META[event.event_type] ?? { label: humanize(event.event_type), icon: Flag, tone: 'neutral' as Tone }
+  const meta = META[event.event_type] ?? { icon: Flag, tone: 'neutral' as Tone }
+  const label = stepLabel(event.event_type)
   const Icon = meta.icon
   const percent = (ms: number) => (total ? (ms / total) * 100 : 0)
   const duration = event.duration_ms !== null ? formatMs(event.duration_ms) : null
@@ -256,12 +229,12 @@ function Row({ event, span, total, open, target, onToggle }: {
         </span>
         <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2">
           <span className="shrink-0 text-sm font-medium">
-            {event.tool ? <span className="font-mono">{event.tool}</span> : meta.label}
+            {event.tool ? <span className="font-mono">{event.tool}</span> : label}
           </span>
           {event.tool && stepKind(event) === 'problem' ? (
-            <span className={cn('shrink-0 text-xs font-medium', meta.tone === 'danger' ? 'text-danger' : 'text-warning')}>{meta.label}</span>
+            <span className={cn('shrink-0 text-xs font-medium', meta.tone === 'danger' ? 'text-danger' : 'text-warning')}>{label}</span>
           ) : null}
-          {open ? null : <span className="truncate text-xs text-muted-foreground">{preview(event)}</span>}
+          {open ? null : <span className="truncate text-xs text-muted-foreground">{stepPreview(event)}</span>}
         </span>
         <span className="relative hidden h-4 rounded-sm bg-muted/50 lg:block" aria-hidden>
           <span
@@ -319,7 +292,7 @@ export function TraceTimeline({ events }: { events: TraceEvent[] }) {
     .filter(({ event }) =>
       event.seq === target ||
       ((kind === null || stepKind(event) === kind) &&
-        (!q || matchesQuery(`${event.ref} ${META[event.event_type]?.label ?? event.event_type} ${JSON.stringify([event.tool, event.input, event.output, event.error, event.evidence_ids])}`, q))))
+        (!q || matchesQuery(`${event.ref} ${stepLabel(event.event_type)} ${JSON.stringify([event.tool, event.input, event.output, event.error, event.evidence_ids])}`, q))))
   const isOpen = (e: TraceEvent) => toggled[e.seq] ?? stepKind(e) === 'problem'
   const allOpen = rows.every(({ event }) => isOpen(event))
 
