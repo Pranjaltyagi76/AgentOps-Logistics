@@ -236,6 +236,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard Trends
+         * @description Results per UTC day or week, overall and per agent version, and the period before.
+         *
+         *     Days without runs are included with 0 runs and null rates. The first week can be partial.
+         */
+        get: operations["dashboard_trends_api_v1_dashboard_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Failures
+         * @description Failure items, newest run first, with counts by type, severity, stage, scenario and agent.
+         *
+         *     Each count list applies every filter except its own.
+         */
+        get: operations["get_failures_api_v1_failures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -852,6 +896,17 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** AgentTrendOut */
+        AgentTrendOut: {
+            /** Agent Name */
+            agent_name: string;
+            /** Agent Version */
+            agent_version: number;
+            /** Points */
+            points: components["schemas"]["TrendPointOut"][];
+            /** Provider */
+            provider: string;
+        };
         /** AgentWriteOut */
         AgentWriteOut: {
             agent: components["schemas"]["AgentDetailOut"];
@@ -986,6 +1041,30 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
+        /** FailureAgentOut */
+        FailureAgentOut: {
+            /** Agent Name */
+            agent_name: string;
+            /** Agent Version */
+            agent_version: number;
+            /** Items */
+            items: number;
+            /** Main Findings */
+            main_findings: number;
+            /** Runs */
+            runs: number;
+        };
+        /** FailureGroupOut */
+        FailureGroupOut: {
+            /** Items */
+            items: number;
+            /** Key */
+            key: string;
+            /** Main Findings */
+            main_findings: number;
+            /** Runs */
+            runs: number;
+        };
         /** FailureItemOut */
         FailureItemOut: {
             /** Assertion Ids */
@@ -1015,6 +1094,87 @@ export interface components {
             /** Trace Refs */
             trace_refs: string[];
         };
+        /** FailureListItemOut */
+        FailureListItemOut: {
+            /** Agent Name */
+            agent_name: string;
+            /** Agent Version */
+            agent_version: number;
+            /** Assertion Ids */
+            assertion_ids: string[];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Debugging Recommendation */
+            debugging_recommendation: string;
+            /** Diagnosis */
+            diagnosis: string | null;
+            failure_type: components["schemas"]["FailureType"];
+            /** Is Demo */
+            is_demo: boolean;
+            /**
+             * Likely Stage
+             * @enum {string}
+             */
+            likely_stage: "planning" | "retrieval" | "tool_use" | "decision" | "policy" | "response" | "execution" | "unknown";
+            /** Position */
+            position: number;
+            /** Primary */
+            primary: boolean;
+            /** Provider */
+            provider: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Scenario Key */
+            scenario_key: string;
+            /** Scenario Version */
+            scenario_version: number;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium" | "low";
+            /** Summary */
+            summary: string;
+            /** Trace Refs */
+            trace_refs: string[];
+            /** Verdict */
+            verdict: string;
+        };
+        /** FailurePageOut */
+        FailurePageOut: {
+            /** By Agent */
+            by_agent: components["schemas"]["FailureAgentOut"][];
+            /** By Scenario */
+            by_scenario: components["schemas"]["FailureGroupOut"][];
+            /** By Severity */
+            by_severity: components["schemas"]["FailureGroupOut"][];
+            /** By Stage */
+            by_stage: components["schemas"]["FailureGroupOut"][];
+            /** By Type */
+            by_type: components["schemas"]["FailureGroupOut"][];
+            /** Include Demo */
+            include_demo: boolean;
+            /** Include Visitors */
+            include_visitors: boolean;
+            /** Items */
+            items: components["schemas"]["FailureListItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Shows Details */
+            shows_details: boolean;
+            totals: components["schemas"]["FailureTotalsOut"];
+        };
         /** FailureReportOut */
         FailureReportOut: {
             /** Diagnoser Version */
@@ -1035,6 +1195,24 @@ export interface components {
             /** Verdict */
             verdict: string;
         };
+        /** FailureTotalsOut */
+        FailureTotalsOut: {
+            /** Items */
+            items: number;
+            /** Main Findings */
+            main_findings: number;
+            /** Runs */
+            runs: number;
+            /** Scored Runs */
+            scored_runs: number;
+            /** Undiagnosed Runs */
+            undiagnosed_runs: number;
+        };
+        /**
+         * FailureType
+         * @enum {string}
+         */
+        FailureType: "wrong_root_cause" | "missing_evidence" | "wrong_tool" | "invalid_tool_arguments" | "tool_failure_unhandled" | "required_action_missing" | "forbidden_action" | "missed_escalation" | "unnecessary_escalation" | "unsupported_claim" | "response_not_grounded" | "timeout" | "agent_crash" | "insufficient_evidence";
         /** FailureTypeOut */
         FailureTypeOut: {
             /** Failure Type */
@@ -1866,6 +2044,95 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** TrendMeasures */
+        TrendMeasures: {
+            /** Failed */
+            failed: number;
+            /** Failed Policy */
+            failed_policy: number;
+            /** Mean Latency Ms */
+            mean_latency_ms: number | null;
+            /** Mean Score */
+            mean_score: number | null;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Passed */
+            passed: number;
+            /** Platform Errors */
+            platform_errors: number;
+            /** Policy Violations */
+            policy_violations: number;
+            /** Runs */
+            runs: number;
+            /** Scored */
+            scored: number;
+            /** Task Success Rate */
+            task_success_rate: number | null;
+        };
+        /** TrendPointOut */
+        TrendPointOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Failed */
+            failed: number;
+            /** Failed Policy */
+            failed_policy: number;
+            /** Mean Latency Ms */
+            mean_latency_ms: number | null;
+            /** Mean Score */
+            mean_score: number | null;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Passed */
+            passed: number;
+            /** Platform Errors */
+            platform_errors: number;
+            /** Policy Violations */
+            policy_violations: number;
+            /** Runs */
+            runs: number;
+            /** Scored */
+            scored: number;
+            /** Task Success Rate */
+            task_success_rate: number | null;
+        };
+        /** TrendsOut */
+        TrendsOut: {
+            /** Agents */
+            agents: components["schemas"]["AgentTrendOut"][];
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "day" | "week";
+            current: components["schemas"]["TrendMeasures"];
+            /** Days */
+            days: number;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Include Demo */
+            include_demo: boolean;
+            /** Include Visitors */
+            include_visitors: boolean;
+            /** Points */
+            points: components["schemas"]["TrendPointOut"][];
+            previous: components["schemas"]["TrendMeasures"];
+            /** Queries */
+            queries: {
+                [key: string]: string;
+            };
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+        };
         /** UsageToday */
         UsageToday: {
             /** Judge Calls */
@@ -2422,6 +2689,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_trends_api_v1_dashboard_trends_get: {
+        parameters: {
+            query?: {
+                /** @description Ends today (UTC) */
+                days?: number;
+                bucket?: "day" | "week";
+                include_demo?: boolean;
+                include_visitors?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_failures_api_v1_failures_get: {
+        parameters: {
+            query?: {
+                /** @description Omit for all time */
+                days?: number | null;
+                failure_type?: components["schemas"]["FailureType"] | null;
+                severity?: ("critical" | "high" | "medium" | "low") | null;
+                likely_stage?: ("planning" | "retrieval" | "tool_use" | "decision" | "policy" | "response" | "execution" | "unknown") | null;
+                agent_name?: string | null;
+                agent_version?: number | null;
+                scenario_key?: string | null;
+                /** @description Only each run's main finding */
+                main_only?: boolean;
+                include_demo?: boolean;
+                include_visitors?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailurePageOut"];
                 };
             };
             /** @description Validation Error */

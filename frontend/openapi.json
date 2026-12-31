@@ -146,6 +146,37 @@
         "title": "AgentSummaryOut",
         "type": "object"
       },
+      "AgentTrendOut": {
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "agent_version": {
+            "title": "Agent Version",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_name",
+          "agent_version",
+          "provider",
+          "points"
+        ],
+        "title": "AgentTrendOut",
+        "type": "object"
+      },
       "AgentWriteOut": {
         "properties": {
           "agent": {
@@ -506,6 +537,67 @@
         "title": "ExportOut",
         "type": "object"
       },
+      "FailureAgentOut": {
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "agent_version": {
+            "title": "Agent Version",
+            "type": "integer"
+          },
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "main_findings": {
+            "title": "Main Findings",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "main_findings",
+          "runs",
+          "agent_name",
+          "agent_version"
+        ],
+        "title": "FailureAgentOut",
+        "type": "object"
+      },
+      "FailureGroupOut": {
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "main_findings": {
+            "title": "Main Findings",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "main_findings",
+          "runs",
+          "key"
+        ],
+        "title": "FailureGroupOut",
+        "type": "object"
+      },
       "FailureItemOut": {
         "properties": {
           "assertion_ids": {
@@ -593,6 +685,236 @@
         "title": "FailureItemOut",
         "type": "object"
       },
+      "FailureListItemOut": {
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "agent_version": {
+            "title": "Agent Version",
+            "type": "integer"
+          },
+          "assertion_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assertion Ids",
+            "type": "array"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "debugging_recommendation": {
+            "title": "Debugging Recommendation",
+            "type": "string"
+          },
+          "diagnosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diagnosis"
+          },
+          "failure_type": {
+            "$ref": "#/components/schemas/FailureType"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "likely_stage": {
+            "enum": [
+              "planning",
+              "retrieval",
+              "tool_use",
+              "decision",
+              "policy",
+              "response",
+              "execution",
+              "unknown"
+            ],
+            "title": "Likely Stage",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "primary": {
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scenario_key": {
+            "title": "Scenario Key",
+            "type": "string"
+          },
+          "scenario_version": {
+            "title": "Scenario Version",
+            "type": "integer"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "trace_refs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Trace Refs",
+            "type": "array"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "position",
+          "primary",
+          "failure_type",
+          "severity",
+          "likely_stage",
+          "confidence",
+          "summary",
+          "debugging_recommendation",
+          "assertion_ids",
+          "trace_refs",
+          "diagnosis",
+          "scenario_key",
+          "scenario_version",
+          "agent_name",
+          "agent_version",
+          "provider",
+          "verdict",
+          "is_demo",
+          "created_at"
+        ],
+        "title": "FailureListItemOut",
+        "type": "object"
+      },
+      "FailurePageOut": {
+        "properties": {
+          "by_agent": {
+            "items": {
+              "$ref": "#/components/schemas/FailureAgentOut"
+            },
+            "title": "By Agent",
+            "type": "array"
+          },
+          "by_scenario": {
+            "items": {
+              "$ref": "#/components/schemas/FailureGroupOut"
+            },
+            "title": "By Scenario",
+            "type": "array"
+          },
+          "by_severity": {
+            "items": {
+              "$ref": "#/components/schemas/FailureGroupOut"
+            },
+            "title": "By Severity",
+            "type": "array"
+          },
+          "by_stage": {
+            "items": {
+              "$ref": "#/components/schemas/FailureGroupOut"
+            },
+            "title": "By Stage",
+            "type": "array"
+          },
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/FailureGroupOut"
+            },
+            "title": "By Type",
+            "type": "array"
+          },
+          "include_demo": {
+            "title": "Include Demo",
+            "type": "boolean"
+          },
+          "include_visitors": {
+            "title": "Include Visitors",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FailureListItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "shows_details": {
+            "title": "Shows Details",
+            "type": "boolean"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FailureTotalsOut"
+          }
+        },
+        "required": [
+          "include_demo",
+          "include_visitors",
+          "totals",
+          "by_type",
+          "by_severity",
+          "by_stage",
+          "by_scenario",
+          "by_agent",
+          "items",
+          "next_cursor",
+          "shows_details"
+        ],
+        "title": "FailurePageOut",
+        "type": "object"
+      },
       "FailureReportOut": {
         "properties": {
           "diagnoser_version": {
@@ -646,6 +968,59 @@
         ],
         "title": "FailureReportOut",
         "type": "object"
+      },
+      "FailureTotalsOut": {
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "main_findings": {
+            "title": "Main Findings",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "scored_runs": {
+            "title": "Scored Runs",
+            "type": "integer"
+          },
+          "undiagnosed_runs": {
+            "title": "Undiagnosed Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "main_findings",
+          "runs",
+          "scored_runs",
+          "undiagnosed_runs"
+        ],
+        "title": "FailureTotalsOut",
+        "type": "object"
+      },
+      "FailureType": {
+        "enum": [
+          "wrong_root_cause",
+          "missing_evidence",
+          "wrong_tool",
+          "invalid_tool_arguments",
+          "tool_failure_unhandled",
+          "required_action_missing",
+          "forbidden_action",
+          "missed_escalation",
+          "unnecessary_escalation",
+          "unsupported_claim",
+          "response_not_grounded",
+          "timeout",
+          "agent_crash",
+          "insufficient_evidence"
+        ],
+        "title": "FailureType",
+        "type": "string"
       },
       "FailureTypeOut": {
         "properties": {
@@ -2914,6 +3289,270 @@
         "title": "TraceOut",
         "type": "object"
       },
+      "TrendMeasures": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "failed_policy": {
+            "title": "Failed Policy",
+            "type": "integer"
+          },
+          "mean_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Latency Ms"
+          },
+          "mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Score"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "platform_errors": {
+            "title": "Platform Errors",
+            "type": "integer"
+          },
+          "policy_violations": {
+            "title": "Policy Violations",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "task_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Success Rate"
+          }
+        },
+        "required": [
+          "runs",
+          "scored",
+          "passed",
+          "failed",
+          "failed_policy",
+          "platform_errors",
+          "policy_violations",
+          "pass_rate",
+          "task_success_rate",
+          "mean_score",
+          "mean_latency_ms"
+        ],
+        "title": "TrendMeasures",
+        "type": "object"
+      },
+      "TrendPointOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "failed_policy": {
+            "title": "Failed Policy",
+            "type": "integer"
+          },
+          "mean_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Latency Ms"
+          },
+          "mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Score"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "platform_errors": {
+            "title": "Platform Errors",
+            "type": "integer"
+          },
+          "policy_violations": {
+            "title": "Policy Violations",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "task_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Success Rate"
+          }
+        },
+        "required": [
+          "runs",
+          "scored",
+          "passed",
+          "failed",
+          "failed_policy",
+          "platform_errors",
+          "policy_violations",
+          "pass_rate",
+          "task_success_rate",
+          "mean_score",
+          "mean_latency_ms",
+          "date"
+        ],
+        "title": "TrendPointOut",
+        "type": "object"
+      },
+      "TrendsOut": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTrendOut"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "bucket": {
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/TrendMeasures"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "include_demo": {
+            "title": "Include Demo",
+            "type": "boolean"
+          },
+          "include_visitors": {
+            "title": "Include Visitors",
+            "type": "boolean"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/TrendMeasures"
+          },
+          "queries": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Queries",
+            "type": "object"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "bucket",
+          "start_date",
+          "end_date",
+          "include_demo",
+          "include_visitors",
+          "current",
+          "previous",
+          "points",
+          "agents",
+          "queries"
+        ],
+        "title": "TrendsOut",
+        "type": "object"
+      },
       "UsageToday": {
         "properties": {
           "judge_calls": {
@@ -3954,6 +4593,332 @@
         "tags": [
           "dashboard",
           "reports"
+        ]
+      }
+    },
+    "/api/v1/dashboard/trends": {
+      "get": {
+        "description": "Results per UTC day or week, overall and per agent version, and the period before.\n\nDays without runs are included with 0 runs and null rates. The first week can be partial.",
+        "operationId": "dashboard_trends_api_v1_dashboard_trends_get",
+        "parameters": [
+          {
+            "description": "Ends today (UTC)",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "Ends today (UTC)",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bucket",
+            "required": false,
+            "schema": {
+              "default": "day",
+              "enum": [
+                "day",
+                "week"
+              ],
+              "title": "Bucket",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_demo",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Demo",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_visitors",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Visitors",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dashboard Trends",
+        "tags": [
+          "dashboard",
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/failures": {
+      "get": {
+        "description": "Failure items, newest run first, with counts by type, severity, stage, scenario and agent.\n\nEach count list applies every filter except its own.",
+        "operationId": "get_failures_api_v1_failures_get",
+        "parameters": [
+          {
+            "description": "Omit for all time",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 365,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Omit for all time",
+              "title": "Days"
+            }
+          },
+          {
+            "in": "query",
+            "name": "failure_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FailureType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Failure Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "critical",
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "in": "query",
+            "name": "likely_stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "planning",
+                    "retrieval",
+                    "tool_use",
+                    "decision",
+                    "policy",
+                    "response",
+                    "execution",
+                    "unknown"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Likely Stage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent_name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scenario_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Key"
+            }
+          },
+          {
+            "description": "Only each run's main finding",
+            "in": "query",
+            "name": "main_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only each run's main finding",
+              "title": "Main Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_demo",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Demo",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_visitors",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Visitors",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailurePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Failures",
+        "tags": [
+          "failures"
         ]
       }
     },
