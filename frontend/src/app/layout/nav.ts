@@ -30,7 +30,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Monitor',
     items: [
-      { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard', keywords: 'overview kpi home' },
+      { label: 'Overview', icon: LayoutDashboard, to: '/dashboard', keywords: 'dashboard kpi home trends' },
       { label: 'Runs', icon: PlayCircle, to: '/runs', keywords: 'traces executions' },
     ],
   },
