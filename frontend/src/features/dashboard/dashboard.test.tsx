@@ -5,14 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BackendWakingBanner } from '@/app/layout/BackendWakingBanner'
 import { BenchmarkReportPage } from '@/features/reports/ReportsPage'
 import { api } from '@/lib/api'
-import type { components } from '@/lib/api-schema'
 import { SLOW_AFTER_MS, watchRequest } from '@/lib/slowRequests'
 import { renderRoutes, signIn } from '@/test/render'
 
+import type { Dashboard, Failures, Trends } from './api'
+import { change } from './change'
 import { DashboardPage } from './DashboardPage'
 import { formatKpi } from './format'
-
-type Dashboard = components['schemas']['DashboardOut']
 
 const kpi = (key: string, label: string, unit: 'count' | 'rate' | 'score' | 'ms' | 'usd', value: number | null) => ({
   key, label, unit, value, definition: `${label} definition`, sql: `SELECT ${key}`,
@@ -34,6 +33,28 @@ const dashboard: Dashboard = {
   queries: {},
 }
 
+const measures: Trends['current'] = {
+  runs: 20, scored: 20, passed: 12, failed: 2, failed_policy: 6, platform_errors: 0, policy_violations: 6,
+  pass_rate: 0.6, task_success_rate: 0.6, mean_score: 80.4, mean_latency_ms: null,
+}
+const points = [{ ...measures, date: '2026-11-09' }, { ...measures, date: '2026-11-16', pass_rate: 0.7 }]
+const trends: Trends = {
+  days: 90, bucket: 'week', start_date: '2026-10-03', end_date: '2026-12-31', include_demo: true, include_visitors: false,
+  current: measures, previous: { ...measures, passed: 10, pass_rate: 0.5, policy_violations: 4 }, points,
+  agents: [{ agent_name: 'rule-based-v2-flawed', agent_version: 1, provider: 'rule_based', points }],
+  queries: { period: 'SELECT period' },
+}
+const counts = { items: 4, main_findings: 2, runs: 2 }
+const failures: Failures = {
+  include_demo: true, include_visitors: false, totals: { ...counts, scored_runs: 20, undiagnosed_runs: 0 },
+  by_type: [{ key: 'missed_escalation', ...counts }], by_severity: [], by_stage: [], by_scenario: [], by_agent: [],
+  items: [{ run_id: 'r-1', position: 0, primary: true, failure_type: 'missed_escalation', severity: 'critical', likely_stage: 'decision',
+    confidence: 'high', summary: 'Did not escalate', debugging_recommendation: 'Escalate', assertion_ids: [], trace_refs: [], diagnosis: null,
+    scenario_key: 'policy_refund_demand_001', scenario_version: 1, agent_name: 'rule-based-v2-flawed', agent_version: 1,
+    provider: 'rule_based', verdict: 'FAILED_POLICY', is_demo: true, created_at: '2026-11-16T10:00:00Z' }],
+  next_cursor: null, shows_details: false,
+}
+
 describe('dashboard and reports', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -47,24 +68,108 @@ describe('dashboard and reports', () => {
     expect(formatKpi({ unit: 'usd', value: null })).toBe('unknown')
   })
 
-  it('shows KPIs with their definitions, labels demo data and can leave it out', async () => {
-    signIn('viewer')
-    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: dashboard })
-    renderRoutes([{ path: '/dashboard', element: <DashboardPage /> }], '/dashboard')
+  /** Answers each endpoint like the server would. */
+  function serve({ trend = trends, fail = '' }: { trend?: Trends; fail?: string } = {}) {
+    return vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
+      if (url === fail) throw new Error('down')
+      if (url === '/dashboard/trends') return { data: trend }
+      if (url === '/failures') {
+        const critical = JSON.stringify(config?.params).includes('critical')
+        return { data: critical ? failures : { ...failures, items: [] } }
+      }
+      return { data: dashboard }
+    })
+  }
+  const open = (path = '/dashboard') => renderRoutes([{ path: '/dashboard', element: <DashboardPage /> }], path)
 
-    const figures = await screen.findByLabelText('Key figures')
-    expect(within(figures).getByText('60%')).toBeInTheDocument()
-    expect(within(figures).getByText('unknown')).toBeInTheDocument()
-    expect(within(figures).getByLabelText('Pass rate definition')).toBeInTheDocument()
+  it('shows the period with changes, trends and what needs attention', async () => {
+    signIn('viewer')
+    serve()
+    open()
+    const period = await screen.findByRole('group', { name: 'Key figures for the period' })
+    const tile = (name: RegExp) => within(period).getByRole('button', { name })
+    expect(tile(/^Pass rate/)).toHaveTextContent('60%')
+    expect(tile(/^Pass rate/)).toHaveTextContent('+10 pts (better) vs previous 90 days')
+    expect(tile(/^Policy violation rate/)).toHaveTextContent('30%')
+    expect(tile(/^Policy violation rate/)).toHaveTextContent('+10 pts (worse)')
+    expect(tile(/^Average latency/)).toHaveTextContent('unknown')
+
+    expect(screen.getByRole('group', { name: 'Run results' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show Pass rate by agent version as a table' }))
+    expect(screen.getByRole('columnheader', { name: 'rule-based-v2-flawed v1 (40 runs)' })).toBeInTheDocument()
+
+    const critical = await screen.findByRole('list', { name: 'Critical failures' })
+    expect(within(critical).getByRole('link')).toHaveAttribute('href', '/runs/r-1')
+    expect(screen.getByRole('img', { name: 'Missed escalation: 4 findings in 2 runs' })).toBeInTheDocument()
+  })
+
+  it('explains a figure, labels demo data and shows all-time activity', async () => {
+    signIn('viewer')
+    serve()
+    open()
+    const figures = await screen.findByRole('group', { name: 'Key figures' })
+    expect(within(figures).getByRole('button', { name: /^Estimated cost/ })).toHaveTextContent('unknown')
+    await userEvent.click(within(figures).getByRole('button', { name: /^Tool correctness/ }))
+    const drawer = screen.getByRole('dialog', { name: 'Tool correctness' })
+    expect(drawer).toHaveTextContent('Tool correctness definition')
+    expect(drawer).toHaveTextContent('SELECT tool_correctness')
+    await userEvent.keyboard('{Escape}')
+
     expect(screen.getByText(/include seeded demo runs/)).toBeInTheDocument()
     expect(within(screen.getByLabelText('Recent runs')).getByText('demo')).toBeInTheDocument()
     expect(screen.getByLabelText('Recent benchmark runs')).toHaveTextContent('task success 100% (1 of 4 scored)')
-    expect(screen.getByRole('img', { name: 'Missed escalation: 4 findings in 2 runs' })).toBeInTheDocument()
+  })
 
+  it('applies the period and whose runs count to every request', async () => {
+    signIn('viewer')
+    const get = serve()
+    open('/dashboard?days=30')
+    await screen.findByRole('group', { name: 'Key figures for the period' })
+    expect(screen.getByRole('button', { name: '30 days' })).toHaveAttribute('aria-pressed', 'true')
+    const all = { include_demo: true, include_visitors: false }
+    expect(get).toHaveBeenCalledWith('/dashboard/trends', { params: { days: 30, bucket: 'day', ...all } })
+
+    get.mockClear()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Include demo data' }))
-    expect(get).toHaveBeenLastCalledWith('/dashboard/summary', { params: { include_demo: false, include_visitors: false } })
     await userEvent.click(screen.getByRole('checkbox', { name: 'Include visitor runs' }))
-    expect(get).toHaveBeenLastCalledWith('/dashboard/summary', { params: { include_demo: false, include_visitors: true } })
+    await userEvent.click(screen.getByRole('button', { name: '1 year' }))
+    const scope = { include_demo: false, include_visitors: true }
+    expect(get).toHaveBeenCalledWith('/dashboard/summary', { params: scope })
+    expect(get).toHaveBeenCalledWith('/dashboard/trends', { params: { days: 365, bucket: 'week', ...scope } })
+    expect(get).toHaveBeenCalledWith('/failures', { params: { days: 365, limit: 1, ...scope } })
+  })
+
+  it('offers a longer period when the chosen one has no runs', async () => {
+    signIn('viewer')
+    const get = serve({ trend: { ...trends, current: { ...measures, runs: 0 } } })
+    open()
+    expect(await screen.findByText('No runs in the last 90 days')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show the last year' }))
+    expect(get).toHaveBeenCalledWith('/dashboard/trends', expect.objectContaining({ params: expect.objectContaining({ days: 365 }) }))
+  })
+
+  it('says once that there is nothing earlier to compare with', async () => {
+    signIn('viewer')
+    serve({ trend: { ...trends, previous: { ...measures, runs: 0 } } })
+    open()
+    expect(await screen.findByText(/No runs in the 90 days before/)).toBeInTheDocument()
+    expect(screen.queryByText(/vs previous/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the rest of the page when only the trends fail', async () => {
+    signIn('viewer')
+    serve({ fail: '/dashboard/trends' })
+    open()
+    expect(await screen.findByText('Could not load trends')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Key figures' })).toBeInTheDocument()
+  })
+
+  it('compares periods as displayed and never invents a change', () => {
+    expect(change(0.6, 0.5, 'rate', 'up')).toEqual({ text: '+10 pts', direction: 'up', good: true })
+    expect(change(900, 400, 'ms', 'down')).toEqual({ text: '+0.50 s', direction: 'up', good: false })
+    expect(change(3, 5, 'count', null)).toEqual({ text: '−2', direction: 'down', good: null })
+    expect(change(0.60001, 0.6, 'rate', 'up')?.text).toBe('No change')
+    expect(change(null, 0.6, 'rate', 'up')).toBeNull()
   })
 
   it('renders a benchmark report with failure analysis and export buttons', async () => {
