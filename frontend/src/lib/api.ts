@@ -78,6 +78,17 @@ export function toApiError(err: unknown): ApiError {
   return new ApiError({ code: 'unknown_error', message: String(err), status: null })
 }
 
+/** True when a detail page's link points at nothing: an unknown ID (404) or a malformed one (422). */
+export function isMissing(err: ApiError): boolean {
+  return err.status === 404 || err.status === 422
+}
+
+/** Text for a failed detail page, e.g. "This run does not exist. Check the link." */
+export function loadErrorMessage(error: unknown, what: string): string {
+  const err = toApiError(error)
+  return isMissing(err) ? `This ${what} does not exist. Check the link.` : err.message
+}
+
 const SESSION_ERROR_CODES = new Set(['not_authenticated', 'invalid_token', 'token_expired'])
 
 // Settles the slow-request watch started for each request (see slowRequests.ts).

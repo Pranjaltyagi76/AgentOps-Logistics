@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LockedBadge, StatusBadge } from '@/features/scenarios/badges'
-import { toApiError } from '@/lib/api'
+import { loadErrorMessage, toApiError } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -41,7 +41,7 @@ export function AgentDetailPage() {
       <Alert variant="destructive">
         <AlertTitle>Could not load agent</AlertTitle>
         <AlertDescription>
-          {toApiError(agent.error).message} <Link to="/agents" className="underline">Back to agents</Link>
+          {loadErrorMessage(agent.error, 'agent')} <Link to="/agents" className="underline">Back to agents</Link>
         </AlertDescription>
       </Alert>
     )

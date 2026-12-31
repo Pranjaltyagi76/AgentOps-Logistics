@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DemoBadge } from '@/components/data-display'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { toApiError } from '@/lib/api'
+import { loadErrorMessage, toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 
 import { useCancelSuiteRun, useSuiteRun } from './api'
@@ -25,7 +25,7 @@ export function SuiteRunPage() {
 
   if (run.isPending) return <Skeleton className="h-64 w-full" />
   if (run.isError) {
-    return <Alert variant="destructive"><AlertDescription>{toApiError(run.error).message}</AlertDescription></Alert>
+    return <Alert variant="destructive"><AlertDescription>{loadErrorMessage(run.error, 'suite run')}</AlertDescription></Alert>
   }
   const r = run.data
   const active = r.status === 'queued' || r.status === 'running'

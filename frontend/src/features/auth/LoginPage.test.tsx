@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { RequireAuth } from '@/app/auth/guards'
 import { api, ApiError } from '@/lib/api'
 import { getSession } from '@/lib/session'
 import { SLOW_AFTER_MS, watchRequest } from '@/lib/slowRequests'
@@ -11,7 +12,8 @@ import { LoginPage } from './LoginPage'
 
 const routes = [
   { path: '/login', element: <LoginPage /> },
-  { path: '/scenarios', element: <p>scenario list</p> },
+  { path: '/dashboard', element: <p>dashboard page</p> },
+  { path: '/compare', element: <RequireAuth><p>compare page</p></RequireAuth> },
 ]
 
 const token = (role: 'owner' | 'viewer', email: string | null) => ({
@@ -32,8 +34,18 @@ describe('LoginPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /demo viewer/i }))
 
     expect(post).toHaveBeenCalledWith('/auth/demo')
-    expect(await screen.findByText('scenario list')).toBeInTheDocument()
+    expect(await screen.findByText('dashboard page')).toBeInTheDocument()
     expect(getSession()?.role).toBe('viewer')
+  })
+
+  it('returns to the full link, query included, after signing in', async () => {
+    vi.spyOn(api, 'post').mockResolvedValue(token('viewer', null))
+    const { router } = renderRoutes(routes, '/compare?baseline=a&candidate=b')
+
+    await userEvent.click(await screen.findByRole('button', { name: /demo viewer/i }))
+
+    expect(await screen.findByText('compare page')).toBeInTheDocument()
+    expect(router.state.location.search).toBe('?baseline=a&candidate=b')
   })
 
   it('signs the owner in with email and password', async () => {

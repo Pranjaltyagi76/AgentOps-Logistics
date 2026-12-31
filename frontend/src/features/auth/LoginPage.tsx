@@ -16,7 +16,7 @@ export function LoginPage() {
   const { session, loginOwner, loginDemo } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/scenarios'
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -62,7 +62,7 @@ export function LoginPage() {
               <Eye aria-hidden /> {pending === 'demo' ? 'Opening demo…' : 'Continue as demo viewer'}
             </Button>
             <p className="-mt-3 text-xs text-muted-foreground">
-              Read-only: browse scenarios and results. Hidden answers stay hidden.
+              Browse scenarios and results, and run the rule-based agents. Hidden answers stay hidden.
             </p>
 
             <div className="flex items-center gap-3 text-xs text-muted-foreground">

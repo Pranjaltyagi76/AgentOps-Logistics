@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { toApiError } from '@/lib/api'
+import { toApiError, isMissing, loadErrorMessage } from '@/lib/api'
 import { downloadJson } from '@/lib/download'
 import { formatDateTime, humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -54,9 +54,9 @@ export function ScenarioDetailPage() {
     const err = toApiError(scenario.error)
     return (
       <Alert variant="destructive">
-        <AlertTitle>{err.status === 404 ? 'Scenario not found' : 'Could not load scenario'}</AlertTitle>
+        <AlertTitle>{isMissing(err) ? 'Scenario not found' : 'Could not load scenario'}</AlertTitle>
         <AlertDescription>
-          {err.message} <Link to="/scenarios" className="underline">Back to scenarios</Link>
+          {loadErrorMessage(err, 'scenario')} <Link to="/scenarios" className="underline">Back to scenarios</Link>
         </AlertDescription>
       </Alert>
     )

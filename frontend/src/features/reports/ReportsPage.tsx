@@ -12,7 +12,7 @@ import { MetricCards, SuiteRunStatusBadge } from '@/features/benchmarks/componen
 import { pct, scoredNote } from '@/features/benchmarks/format'
 import type { SuiteMetrics } from '@/features/benchmarks/types'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
-import { api, toApiError } from '@/lib/api'
+import { api, loadErrorMessage, toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 
 import { ExportButtons } from './ExportButtons'
@@ -91,7 +91,7 @@ export function BenchmarkReportPage() {
   })
   if (report.isPending) return <Skeleton className="h-96 w-full" />
   if (report.isError) {
-    return <Alert variant="destructive"><AlertDescription>{toApiError(report.error).message}</AlertDescription></Alert>
+    return <Alert variant="destructive"><AlertDescription>{loadErrorMessage(report.error, 'report')}</AlertDescription></Alert>
   }
   const r = report.data
   const failures = Object.entries(r.failure_counts)

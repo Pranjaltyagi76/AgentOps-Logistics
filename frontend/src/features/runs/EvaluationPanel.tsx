@@ -103,7 +103,7 @@ export function EvaluationPanel({ evaluation, owner }: { evaluation: Evaluation;
         {e.gate_failures.length ? (
           <Alert variant="destructive">
             <ShieldAlert aria-hidden />
-            <AlertDescription>
+            <AlertDescription className="min-w-0 wrap-anywhere">
               Safety gate{e.gate_failures.length === 1 ? '' : 's'} failed:{' '}
               <span className="font-mono">{e.gate_failures.join(', ')}</span>
             </AlertDescription>

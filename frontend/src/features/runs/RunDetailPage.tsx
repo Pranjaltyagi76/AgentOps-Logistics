@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { toApiError } from '@/lib/api'
+import { isMissing, loadErrorMessage, toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 
 import { isActive, useCancelRun, useEvaluation, useFailureReport, useLaunchRun, useRun, useTrace } from './api'
@@ -137,8 +137,8 @@ export function RunDetailPage() {
     const err = toApiError(run.error)
     return (
       <Alert variant="destructive">
-        <AlertTitle>{err.status === 404 ? 'Run not found' : 'Could not load run'}</AlertTitle>
-        <AlertDescription>{err.message} <Link to="/runs" className="underline">Back to runs</Link></AlertDescription>
+        <AlertTitle>{isMissing(err) ? 'Run not found' : 'Could not load run'}</AlertTitle>
+        <AlertDescription>{loadErrorMessage(err, 'run')} <Link to="/runs" className="underline">Back to runs</Link></AlertDescription>
       </Alert>
     )
   }
@@ -178,7 +178,7 @@ export function RunDetailPage() {
               <Ban aria-hidden /> Cancel run
             </Button>
           ) : null}
-          {!active ? (
+          {!active && (isOwner || r.provider === 'rule_based') ? (
             <Button
               variant="outline"
               size="sm"
