@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 
 import { AgentDetailPage } from '@/features/agents/AgentDetailPage'
@@ -21,6 +22,11 @@ import { RequireAuth, RequireOwner } from './auth/guards'
 import { AgentEditorRoute, EditorRoute } from './EditorRoute'
 import { AppShell } from './layout/AppShell'
 import { NotFoundPage } from './NotFoundPage'
+
+// Shared parts with sample data, for checking them by eye. Left out of production builds.
+const ComponentsPage = import.meta.env.DEV
+  ? lazy(() => import('@/features/dev/ComponentsPage').then((m) => ({ default: m.ComponentsPage })))
+  : null
 
 export const routes = [
   { path: '/login', element: <LoginPage /> },
@@ -54,6 +60,7 @@ export const routes = [
       { path: 'compare', element: <ComparePage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'status', element: <StatusPage /> },
+      ...(ComponentsPage ? [{ path: 'dev/components', element: <Suspense><ComponentsPage /></Suspense> }] : []),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

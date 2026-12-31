@@ -62,7 +62,7 @@ export function Breadcrumbs() {
 
   const crumbs: { label: string; to?: string }[] = nav
     ? [{ label: nav.item.label, to: nav.item.to }]
-    : [{ label: 'Page not found' }]
+    : [{ label: import.meta.env.DEV && section === 'dev' ? 'Components (development)' : 'Page not found' }]
   if (nav && id) {
     crumbs.push(id === 'new'
       ? { label: NEW_LABELS[section] ?? 'New' }
