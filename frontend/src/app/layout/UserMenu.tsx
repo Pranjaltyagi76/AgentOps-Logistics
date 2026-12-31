@@ -1,4 +1,4 @@
-import { Activity, LogOut, Settings, UserRound } from 'lucide-react'
+import { Activity, LogOut, Moon, Settings, Sun, UserRound } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { formatDateTime } from '@/lib/format'
+import { setPreference } from '@/lib/preferences'
+import { useTheme } from '@/lib/theme'
 
 import { useSignOut } from './useSignOut'
 
@@ -21,6 +23,7 @@ export function RoleBadge({ role }: { role: 'owner' | 'viewer' }) {
 export function UserMenu() {
   const { session } = useAuth()
   const signOut = useSignOut()
+  const theme = useTheme()
   if (!session) return null
   return (
     <DropdownMenu>
@@ -42,6 +45,9 @@ export function UserMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild><Link to="/settings"><Settings aria-hidden /> Settings</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/status"><Activity aria-hidden /> System status</Link></DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setPreference('theme', theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />} Use {theme === 'dark' ? 'light' : 'dark'} theme
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}><LogOut aria-hidden /> Sign out</DropdownMenuItem>
       </DropdownMenuContent>

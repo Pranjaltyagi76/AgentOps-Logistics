@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
 import { formatDateTime } from '@/lib/format'
+import { usePreference } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
 
 import { PERIODS, useDashboard, type Dashboard } from './api'
@@ -18,7 +19,6 @@ import { formatKpi } from './format'
 import { KpiTile } from './KpiTile'
 import { PeriodSection } from './PeriodSection'
 
-const DEFAULT_DAYS = 90
 /** Shown for the chosen period, so not repeated under All time. */
 const PERIOD_KPIS = new Set(['total_runs', 'scored_runs', 'platform_errors', 'pass_rate', 'policy_violations', 'mean_latency_ms'])
 
@@ -71,8 +71,12 @@ export function DashboardPage() {
   const { isOwner } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const period = PERIODS.find((p) => String(p.days) === params.get('days')) ?? PERIODS.find((p) => p.days === DEFAULT_DAYS)!
-  const scope = { include_demo: params.get('demo') !== '0', include_visitors: params.get('visitors') === '1' }
+  // What the address does not say comes from the preferences on the Settings page.
+  const [defaultDays] = usePreference('overviewDays')
+  const [defaultVisitors] = usePreference('overviewVisitors')
+  const periodOf = (days: string | null) => PERIODS.find((p) => String(p.days) === days)
+  const period = periodOf(params.get('days')) ?? periodOf(defaultDays)!
+  const scope = { include_demo: params.get('demo') !== '0', include_visitors: (params.get('visitors') ?? defaultVisitors) === '1' }
   const query = useDashboard(scope)
 
   /** Kept in the address, so a view can be shared and survives going back. null = the default. */
@@ -118,7 +122,7 @@ export function DashboardPage() {
             label="Period"
             options={PERIODS.map((p) => ({ value: String(p.days), label: p.label }))}
             value={String(period.days)}
-            onChange={(v) => set('days', v === String(DEFAULT_DAYS) ? null : v)}
+            onChange={(v) => set('days', v === defaultDays ? null : v)}
           />
           <ScopeToggles
             demo={scope.include_demo}
@@ -126,7 +130,7 @@ export function DashboardPage() {
             demoRuns={d.demo_runs}
             visitorRuns={d.visitor_runs}
             onDemo={(on) => set('demo', on ? null : '0')}
-            onVisitors={(on) => set('visitors', on ? '1' : null)}
+            onVisitors={(on) => set('visitors', (on ? '1' : '0') === defaultVisitors ? null : on ? '1' : '0')}
           />
         </div>
         {scope.include_demo && d.demo_runs > 0 ? (

@@ -5,6 +5,7 @@ import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
 import { Button } from '@/components/ui/button'
+import { usePreference } from '@/lib/preferences'
 import { cn } from '@/lib/utils'
 
 import { BackendWakingBanner } from './BackendWakingBanner'
@@ -57,32 +58,16 @@ function NavLinks({ compact = false, onNavigate }: { compact?: boolean; onNaviga
   )
 }
 
-const SIDEBAR_KEY = 'agentops.sidebar'
-
-function readCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(SIDEBAR_KEY) === 'collapsed'
-  } catch {
-    return false
-  }
-}
-
 function Sidebar() {
-  const [collapsed, setCollapsed] = useState(readCollapsed)
-  function toggle() {
-    setCollapsed(!collapsed)
-    try {
-      window.localStorage.setItem(SIDEBAR_KEY, collapsed ? 'expanded' : 'collapsed')
-    } catch {
-      // Storage can be blocked; the choice then lasts until the page reloads.
-    }
-  }
+  const [sidebar, setSidebar] = usePreference('sidebar')
+  const collapsed = sidebar === 'collapsed'
+  const toggle = () => setSidebar(collapsed ? 'expanded' : 'collapsed')
   const Icon = collapsed ? PanelLeftOpen : PanelLeftClose
   const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   return (
     <aside
       className={cn(
-        'sticky top-0 hidden h-svh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex',
+        'sticky top-0 hidden h-svh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex print:hidden',
         collapsed ? 'w-15' : 'w-60',
       )}
     >
@@ -175,7 +160,7 @@ export function AppShell() {
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6 md:px-8">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/85 px-4 backdrop-blur-md sm:px-6 md:px-8 print:hidden">
           <MobileMenu />
           <Breadcrumbs />
           <CommandPalette />
@@ -183,7 +168,7 @@ export function AppShell() {
           <UserMenu />
         </header>
         <BackendWakingBanner />
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none sm:p-6 md:p-8">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 outline-none sm:p-6 md:p-8 print:p-0">
           <Outlet />
         </main>
       </div>

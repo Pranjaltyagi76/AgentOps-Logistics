@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { toApiError } from '@/lib/api'
+import { useTheme } from '@/lib/theme'
 
 import { useSaveScenario, useScenario, useScenarioSource, validateScenario } from './api'
 import type { DetailNotice } from './ScenarioDetailPage'
@@ -94,6 +95,7 @@ function EditorForm(props: {
   const navigate = useNavigate()
   const save = useSaveScenario()
 
+  const theme = useTheme()
   const [text, setText] = useState(props.initialText)
   const [status, setStatus] = useState<'draft' | 'active'>('active')
   const [report, setReport] = useState<ValidationReport | null>(null)
@@ -214,7 +216,7 @@ function EditorForm(props: {
 
       <div className="overflow-hidden rounded-lg border">
         <CodeMirror
-          theme="dark"
+          theme={theme}
           value={text}
           onChange={setText}
           extensions={[json()]}
