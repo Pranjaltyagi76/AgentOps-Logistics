@@ -108,7 +108,7 @@ export function DashboardPage() {
               </Button>
             ) : null}
             <Button size="sm" asChild>
-              <Link to="/suites"><FlaskConical aria-hidden /> Run a benchmark</Link>
+              <Link to="/evaluations"><FlaskConical aria-hidden /> Run an evaluation</Link>
             </Button>
           </div>
         </header>
@@ -193,7 +193,7 @@ export function DashboardPage() {
             {d.recent_runs.length === 0 ? <li className="py-2 text-muted-foreground">No runs yet.</li> : null}
           </ul>
         </RecentCard>
-        <RecentCard title="Recent benchmark runs" to="/suites" link="All benchmarks">
+        <RecentCard title="Recent benchmark runs" to="/evaluations" link="All suite runs">
           <ul className="flex flex-col divide-y" aria-label="Recent benchmark runs">
             {d.recent_suite_runs.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2">

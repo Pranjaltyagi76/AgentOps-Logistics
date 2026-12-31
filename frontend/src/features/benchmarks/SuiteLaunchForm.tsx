@@ -14,10 +14,10 @@ import { useLaunchSuite } from './api'
 import type { Suite } from './types'
 
 /** Runs one agent on a whole suite, then opens its progress. With one suite there is no suite picker. */
-export function SuiteLaunchForm({ suites }: { suites: Suite[] }) {
+export function SuiteLaunchForm({ suites, initialSuite = '' }: { suites: Suite[]; initialSuite?: string }) {
   const navigate = useNavigate()
   const { agents, choices, llmFor } = useLaunchableAgents()
-  const [chosen, setChosen] = useState('')
+  const [chosen, setChosen] = useState(initialSuite)
   const suite = suites.find((s) => s.id === chosen) ?? suites[0]
   const launch = useLaunchSuite(suite?.id ?? '')
   const [agentId, setAgentId] = useState('')

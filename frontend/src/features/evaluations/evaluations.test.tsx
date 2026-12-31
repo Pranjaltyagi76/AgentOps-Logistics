@@ -132,4 +132,12 @@ describe('evaluations', () => {
     expect(rows.map((r) => [r.key, r.failing, r.differs])).toEqual([['hub_001', false, false], ['refund_001', false, false]])
     expect(latestPerVersion([older, active, good, bad], 'su-1').map((r) => r.id)).toEqual(['sr-1', 'sr-2'])
   })
+
+  it('preselects the suite a benchmark sent here', async () => {
+    signIn('viewer')
+    mockGet([])
+    renderRoutes(routes, '/evaluations?launch=su-2')
+    expect(await screen.findByRole('combobox', { name: 'Suite' })).toBeInTheDocument()
+    expect(document.querySelector('#launch-suite')).toHaveTextContent('Full set')
+  })
 })

@@ -1,8 +1,7 @@
-import { ClipboardCheck, ListChecks, Plus } from 'lucide-react'
+import { ClipboardCheck, FlaskConical, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { useAuth } from '@/app/auth/context'
 import { DataTable } from '@/components/DataTable'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
@@ -22,7 +21,7 @@ import { ResultMatrix } from './ResultMatrix'
 const ALL = '__all__'
 const agentOf = (r: SuiteRun) => `${r.agent_name} v${r.agent_version}`
 
-function LaunchCard() {
+function LaunchCard({ initialSuite }: { initialSuite?: string }) {
   const suites = useSuites()
   return (
     <Card className="lg:col-span-3">
@@ -39,8 +38,8 @@ function LaunchCard() {
           <TabsContent value="suite">
             {suites.isPending ? <Skeleton className="h-32 w-full" />
               : suites.isError ? <ErrorState bare error={suites.error} what="suites" onRetry={() => void suites.refetch()} retrying={suites.isFetching} />
-              : suites.data.length ? <SuiteLaunchForm suites={suites.data} />
-              : <EmptyState title="No suites yet">The owner can create one from a list of scenarios.</EmptyState>}
+              : suites.data.length ? <SuiteLaunchForm key={initialSuite} suites={suites.data} initialSuite={initialSuite} />
+              : <EmptyState title="No suites yet">The owner can create one under Benchmarks.</EmptyState>}
           </TabsContent>
           <TabsContent value="scenario"><RunForm /></TabsContent>
         </Tabs>
@@ -99,7 +98,6 @@ function FilterSelect({ label, all, value, options, onChange }: {
 const HISTORY_LIMIT = 50
 
 export function EvaluationsPage() {
-  const { isOwner } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const suites = useSuites()
@@ -120,12 +118,12 @@ export function EvaluationsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" asChild><Link to="/scenarios"><ListChecks aria-hidden /> Scenarios</Link></Button>
-          {isOwner ? <Button size="sm" variant="outline" asChild><Link to="/suites/new"><Plus aria-hidden /> New suite</Link></Button> : null}
+          <Button size="sm" variant="outline" asChild><Link to="/suites"><FlaskConical aria-hidden /> Benchmarks</Link></Button>
         </div>
       </header>
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <LaunchCard />
+        <LaunchCard initialSuite={params.get('launch') ?? undefined} />
         <InProgress runs={runs.filter((r) => r.status === 'queued' || r.status === 'running')} pending={history.isPending} />
       </div>
 

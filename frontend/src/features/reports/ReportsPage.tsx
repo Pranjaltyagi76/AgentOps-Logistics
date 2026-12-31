@@ -84,7 +84,7 @@ export function ReportsPage() {
           <EmptyState
             icon={FileBarChart}
             title="No benchmark runs yet"
-            action={<Button size="sm" variant="outline" asChild><Link to="/suites">Go to benchmarks</Link></Button>}
+            action={<Button size="sm" variant="outline" asChild><Link to="/evaluations">Go to evaluations</Link></Button>}
           >
             Run a suite and its report appears here.
           </EmptyState>

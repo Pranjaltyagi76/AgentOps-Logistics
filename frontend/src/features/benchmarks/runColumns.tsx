@@ -9,7 +9,7 @@ import { SuiteRunStatusBadge } from './components'
 import { num, pct, scoredNote } from './format'
 import type { SuiteRun } from './types'
 
-/** Suite run history, on Evaluations and Benchmarks. */
+/** Suite run history, on Evaluations. */
 export const SUITE_RUN_COLUMNS: Column<SuiteRun>[] = [
   {
     id: 'agent',
