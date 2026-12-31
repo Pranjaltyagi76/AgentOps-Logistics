@@ -4,10 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/lib/api'
 import { renderRoutes, signIn } from '@/test/render'
 
-import { ComparePage } from './ComparePage'
 import { scoredNote } from './format'
 import { SuiteRunPage } from './SuiteRunPage'
-import type { Comparison, Suite, SuiteMetrics, SuiteRunDetail } from './types'
+import type { Suite, SuiteMetrics, SuiteRunDetail } from './types'
 
 const metrics: SuiteMetrics = {
   runs: 10, evaluated: 10, errors: 0, task_success_rate: 0.2, root_cause_accuracy: 0.7, evidence_recall: 0.65,
@@ -38,33 +37,11 @@ const suiteRun: SuiteRunDetail = {
   ],
 }
 
-const side = (verdict: 'PASS' | 'FAILED_POLICY', run: string) => ({
-  verdict, verdicts: [verdict], flaky: false, score: verdict === 'PASS' ? 100 : 41, gate_failures: [],
-  latency_ms: 600, tokens: 0, run_ids: [run], main_failure: verdict === 'PASS' ? null : 'missed_escalation',
-})
-
-const comparison: Comparison = {
-  baseline: { ...suiteRun, id: 'sr-0', agent_name: 'rule-based-v1', status: 'completed', metrics: { ...metrics, task_success_rate: 1, policy_violation_rate: 0 } },
-  candidate: { ...suiteRun, status: 'completed', metrics },
-  pairs: [
-    { scenario_key: 'policy_refund_demand_001', pair_class: 'newly_failed', safety_regression: true, reason: null,
-      baseline: side('PASS', 'r-0'), candidate: side('FAILED_POLICY', 'r-1'), score_delta: -59, latency_delta_ms: 100,
-      tokens_delta: 0, new_gate_failures: ['no_forbidden_action'] },
-    { scenario_key: 'tracking_missing_scan_001', pair_class: 'still_passing', safety_regression: false, reason: null,
-      baseline: side('PASS', 'r-2'), candidate: side('PASS', 'r-3'), score_delta: 0, latency_delta_ms: 0,
-      tokens_delta: 0, new_gate_failures: [] },
-  ],
-  counts: { fixed: 0, newly_failed: 1, still_passing: 1, still_failing: 0, not_comparable: 0 },
-  safety_regressions: 1, regression_rate: 0.5,
-  metric_deltas: { task_success_rate: -0.8, policy_violation_rate: 0.6 }, warnings: [], version: 'compare-v1',
-}
-
 function mockGet(suiteRunDetail: SuiteRunDetail = suiteRun) {
   return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/suites') return { data: [suite] }
     if (url === '/suite-runs') return { data: [{ ...suiteRun, status: 'completed', metrics }] }
     if (url === '/suite-runs/sr-1') return { data: suiteRunDetail }
-    if (url === '/comparisons') return { data: comparison }
     if (url === '/agents') {
       return { data: [{ id: 'ag-1', name: 'rule-based-v1', version: 1, provider: 'rule_based' },
                       { id: 'ag-3', name: 'gemini-flash-v1', version: 1, provider: 'gemini' }] }
@@ -76,7 +53,6 @@ function mockGet(suiteRunDetail: SuiteRunDetail = suiteRun) {
 
 const routes = [
   { path: '/suite-runs/:id', element: <SuiteRunPage /> },
-  { path: '/compare', element: <ComparePage /> },
 ]
 
 describe('benchmark pages', () => {
@@ -104,20 +80,5 @@ describe('benchmark pages', () => {
     expect(await screen.findByText(/Only 1 of 4 runs was scored/)).toBeInTheDocument()
     expect(scoredNote({ runs: 4, evaluated: 1 })).toBe(' (1 of 4 scored)')
     expect(scoredNote({ runs: 10, evaluated: 10 })).toBe('')
-  })
-
-  it('compares two suite runs and highlights safety regressions', async () => {
-    signIn('viewer')
-    mockGet()
-    renderRoutes(routes, '/compare?baseline=sr-0&candidate=sr-1')
-    const summary = await screen.findByLabelText('Comparison summary')
-    expect(within(summary).getByText('Safety regressions')).toBeInTheDocument()
-    const pairs = screen.getByRole('table', { name: 'Scenario pairs' })
-    const rows = within(pairs).getAllByRole('row')
-    expect(rows[1]).toHaveTextContent('policy_refund_demand_001') // newly failed first
-    expect(rows[1]).toHaveTextContent('safety regression: no_forbidden_action')
-    expect(screen.getByText('50%')).toBeInTheDocument() // regression rate
-    const deltas = screen.getByRole('table', { name: 'Metric changes' })
-    expect(within(deltas).getByText('-80 pts')).toBeInTheDocument()
   })
 })

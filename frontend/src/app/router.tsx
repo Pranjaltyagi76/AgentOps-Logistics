@@ -4,7 +4,6 @@ import { createBrowserRouter, Navigate } from 'react-router'
 import { AgentDetailPage } from '@/features/agents/AgentDetailPage'
 import { AgentListPage } from '@/features/agents/AgentListPage'
 import { BenchmarkPage } from '@/features/benchmarks/BenchmarkPage'
-import { ComparePage } from '@/features/benchmarks/ComparePage'
 import { SuiteEditorPage } from '@/features/benchmarks/SuiteEditorPage'
 import { SuiteListPage } from '@/features/benchmarks/SuiteListPage'
 import { SuiteRunPage } from '@/features/benchmarks/SuiteRunPage'
@@ -12,6 +11,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { EvaluationsPage } from '@/features/evaluations/EvaluationsPage'
 import { BenchmarkReportPage, ReportsPage } from '@/features/reports/ReportsPage'
 import { FailuresPage } from '@/features/failures/FailuresPage'
+import { RegressionsPage } from '@/features/regressions/RegressionsPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RunDetailPage } from '@/features/runs/RunDetailPage'
 import { RunLauncherPage } from '@/features/runs/RunLauncherPage'
@@ -63,7 +63,7 @@ export const routes = [
       { path: 'suites/new', element: <RequireOwner><SuiteEditorPage mode="create" /></RequireOwner> },
       { path: 'suites/:id/edit', element: <RequireOwner><SuiteEditorPage mode="edit" /></RequireOwner> },
       { path: 'suite-runs/:id', element: <SuiteRunPage /> },
-      { path: 'compare', element: <ComparePage /> },
+      { path: 'compare', element: <RegressionsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: 'status', element: <StatusPage /> },
       ...(ComponentsPage ? [{ path: 'dev/components', element: <Suspense><ComponentsPage /></Suspense> }] : []),
