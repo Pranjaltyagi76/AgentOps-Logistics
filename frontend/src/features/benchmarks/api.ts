@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
 
@@ -40,11 +40,28 @@ export function useSuiteRuns(params: { suiteId?: string; status?: string } = {})
   })
 }
 
-export function useSuiteRun(id: string) {
-  return useQuery({
+const suiteRunDetail = (id: string) =>
+  queryOptions({
     queryKey: ['suite-runs', 'detail', id],
     queryFn: async () => (await api.get<SuiteRunDetail>(`/suite-runs/${id}`)).data,
     refetchInterval: (query) => (isActive(query.state.data?.status) ? POLL_MS : false),
+  })
+
+export function useSuiteRun(id: string) {
+  return useQuery(suiteRunDetail(id))
+}
+
+/** Several suite runs as one query: data only once all of them have loaded. */
+export function useSuiteRunDetails(ids: string[]) {
+  return useQueries({
+    queries: ids.map(suiteRunDetail),
+    combine: (results) => ({
+      data: results.every((r) => r.data) ? results.map((r) => r.data!) : undefined,
+      isPending: results.some((r) => r.isPending),
+      isFetching: results.some((r) => r.isFetching),
+      error: results.find((r) => r.error)?.error ?? null,
+      refetch: () => results.forEach((r) => void r.refetch()),
+    }),
   })
 }
 
