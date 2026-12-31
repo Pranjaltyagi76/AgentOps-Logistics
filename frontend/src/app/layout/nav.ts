@@ -9,6 +9,7 @@ import {
   ListChecks,
   PlayCircle,
   Settings,
+  TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -33,6 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Overview', icon: LayoutDashboard, to: '/dashboard', keywords: 'dashboard kpi home trends' },
       { label: 'Runs', icon: PlayCircle, to: '/runs', keywords: 'traces executions' },
+      { label: 'Failures', icon: TriangleAlert, to: '/failures', keywords: 'errors root cause analysis fixes diagnosis' },
     ],
   },
   {

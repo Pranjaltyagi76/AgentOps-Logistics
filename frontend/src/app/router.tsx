@@ -10,6 +10,7 @@ import { SuiteRunPage } from '@/features/benchmarks/SuiteRunPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { EvaluationsPage } from '@/features/evaluations/EvaluationsPage'
 import { BenchmarkReportPage, ReportsPage } from '@/features/reports/ReportsPage'
+import { FailuresPage } from '@/features/failures/FailuresPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RunDetailPage } from '@/features/runs/RunDetailPage'
 import { RunLauncherPage } from '@/features/runs/RunLauncherPage'
@@ -54,6 +55,7 @@ export const routes = [
       { path: 'runs', element: <RunListPage /> },
       { path: 'runs/new', element: <RunLauncherPage /> },
       { path: 'runs/:id', element: <RunDetailPage /> },
+      { path: 'failures', element: <FailuresPage /> },
       { path: 'evaluations', element: <EvaluationsPage /> },
       { path: 'suites', element: <SuiteListPage /> },
       { path: 'suites/new', element: <RequireOwner><SuiteEditorPage mode="create" /></RequireOwner> },
