@@ -1,0 +1,64 @@
+import {
+  Activity,
+  Bot,
+  FileBarChart,
+  FlaskConical,
+  GitCompareArrows,
+  LayoutDashboard,
+  ListChecks,
+  PlayCircle,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react'
+
+export interface NavItem {
+  label: string
+  icon: LucideIcon
+  to: string
+  /** Other first path segments that belong to this item, e.g. /suite-runs/:id under Benchmarks. */
+  also?: string[]
+  /** Extra words the search matches. */
+  keywords?: string
+}
+
+export interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'Monitor',
+    items: [
+      { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard', keywords: 'overview kpi home' },
+      { label: 'Runs', icon: PlayCircle, to: '/runs', keywords: 'traces executions' },
+    ],
+  },
+  {
+    label: 'Evaluate',
+    items: [
+      { label: 'Scenarios', icon: ListChecks, to: '/scenarios', keywords: 'test cases' },
+      { label: 'Benchmarks', icon: FlaskConical, to: '/suites', also: ['suite-runs'], keywords: 'suites' },
+      { label: 'Compare', icon: GitCompareArrows, to: '/compare', keywords: 'regression baseline candidate' },
+      { label: 'Reports', icon: FileBarChart, to: '/reports', keywords: 'export csv json' },
+    ],
+  },
+  {
+    label: 'Manage',
+    items: [
+      { label: 'Agents', icon: Bot, to: '/agents', keywords: 'versions configuration' },
+      { label: 'Settings', icon: Settings, to: '/settings', keywords: 'limits gemini judge' },
+      { label: 'System status', icon: Activity, to: '/status', keywords: 'health database api' },
+    ],
+  },
+]
+
+/** The nav item a path belongs to, with its group; null for unknown pages. */
+export function findNav(pathname: string): { group: NavGroup; item: NavItem } | null {
+  const first = pathname.split('/')[1] ?? ''
+  for (const group of NAV_GROUPS) {
+    const item = group.items.find((i) => i.to === `/${first}` || i.also?.includes(first))
+    if (item) return { group, item }
+  }
+  return null
+}
