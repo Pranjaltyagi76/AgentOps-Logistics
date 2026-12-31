@@ -25,6 +25,7 @@ import {
 import { CategoryBadge, DifficultyBadge, LockedBadge, StatusBadge } from './badges'
 import { GroundTruthView } from './GroundTruthView'
 import { MockDataView } from './MockDataView'
+import { ScenarioResults } from './ScenarioResults'
 
 export interface DetailNotice {
   notice?: string
@@ -163,13 +164,17 @@ export function ScenarioDetailPage() {
         </div>
       ) : null}
 
-      <Tabs defaultValue="customer">
-        <TabsList>
-          <TabsTrigger value="customer">Customer view</TabsTrigger>
-          <TabsTrigger value="data">Mock data</TabsTrigger>
-          <TabsTrigger value="truth">Ground truth</TabsTrigger>
-          <TabsTrigger value="json">JSON</TabsTrigger>
-        </TabsList>
+      {/* Keyed so that going to another version starts on the first tab again. */}
+      <Tabs key={s.id} defaultValue="customer">
+        <div className="overflow-x-auto overflow-y-hidden">
+          <TabsList>
+            <TabsTrigger value="customer">Customer view</TabsTrigger>
+            <TabsTrigger value="results">Results</TabsTrigger>
+            <TabsTrigger value="data">Mock data</TabsTrigger>
+            <TabsTrigger value="truth">Ground truth</TabsTrigger>
+            <TabsTrigger value="json">JSON</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="customer" className="mt-4 flex flex-col gap-4">
           {v.description ? <p className="max-w-3xl text-sm text-muted-foreground">{v.description}</p> : null}
@@ -216,6 +221,10 @@ export function ScenarioDetailPage() {
               </dl>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="results" className="mt-4">
+          <ScenarioResults scenarioKey={s.scenario_key} />
         </TabsContent>
 
         <TabsContent value="data" className="mt-4">

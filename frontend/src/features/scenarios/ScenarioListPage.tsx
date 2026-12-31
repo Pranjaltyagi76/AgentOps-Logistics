@@ -1,8 +1,9 @@
-import { Download, FilePlus2, Search, Upload, X } from 'lucide-react'
+import { Download, FilePlus2, ListChecks, Play, Search, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
+import { EmptyState, ErrorState } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -98,6 +99,8 @@ export function ScenarioListPage() {
   const total = list.data?.pages[0]?.total
   const hasFilters = FILTER_KEYS.some((key) => params.get(key))
 
+  const clear = () => { setSearch(''); setParams({}, { replace: true }) }
+
   const importer = useImportScenarios()
   const fileInput = useRef<HTMLInputElement>(null)
   const [importResult, setImportResult] = useState<ImportResponse | null>(null)
@@ -184,7 +187,7 @@ export function ScenarioListPage() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-64">
+        <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             value={search}
@@ -206,35 +209,33 @@ export function ScenarioListPage() {
           </Badge>
         ) : null}
         {hasFilters ? (
-          <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setParams({}, { replace: true }) }}>
+          <Button variant="ghost" size="sm" onClick={clear}>
             Clear filters
           </Button>
         ) : null}
       </div>
 
-      {list.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>Could not load scenarios</AlertTitle>
-          <AlertDescription>{toApiError(list.error).message}</AlertDescription>
-        </Alert>
+      {list.isError && !list.data ? (
+        <ErrorState error={list.error} what="scenarios" onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card shadow-card">
-          <Table>
+          <Table aria-label="Scenarios" aria-busy={list.isPending}>
             <TableHeader>
               <TableRow>
                 <TableHead>Scenario</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Difficulty</TableHead>
-                <TableHead className="text-right">Version</TableHead>
+                <TableHead className="hidden md:table-cell">Category</TableHead>
+                <TableHead className="hidden sm:table-cell">Difficulty</TableHead>
+                <TableHead className="hidden text-right lg:table-cell">Version</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Tags</TableHead>
+                <TableHead className="hidden xl:table-cell">Tags</TableHead>
+                <TableHead><span className="sr-only">Run</span></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {list.isPending
                 ? Array.from({ length: 6 }, (_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={6}>
+                      <TableCell colSpan={7}>
                         <Skeleton className="h-8 w-full" />
                       </TableCell>
                     </TableRow>
@@ -245,23 +246,23 @@ export function ScenarioListPage() {
                       className="cursor-pointer"
                       onClick={() => navigate(`/scenarios/${row.id}`)}
                     >
-                      <TableCell className="max-w-md">
+                      <TableCell className="max-w-md whitespace-normal">
                         <Link to={`/scenarios/${row.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                           {row.title}
                         </Link>
-                        <p className="font-mono text-xs text-muted-foreground">{row.scenario_key}</p>
+                        <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{row.scenario_key}</p>
                       </TableCell>
-                      <TableCell><CategoryBadge category={row.category} /></TableCell>
-                      <TableCell><DifficultyBadge difficulty={row.difficulty} /></TableCell>
-                      <TableCell className="text-right tabular-nums">v{row.version}</TableCell>
+                      <TableCell className="hidden md:table-cell"><CategoryBadge category={row.category} /></TableCell>
+                      <TableCell className="hidden sm:table-cell"><DifficultyBadge difficulty={row.difficulty} /></TableCell>
+                      <TableCell className="hidden text-right tabular-nums lg:table-cell">v{row.version}</TableCell>
                       <TableCell>
-                        <div className="flex gap-1">
+                        <div className="flex flex-col items-start gap-1 sm:flex-row">
                           <StatusBadge status={row.status} />
                           {row.is_locked ? <LockedBadge /> : null}
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
+                      <TableCell className="hidden whitespace-normal xl:table-cell">
+                        <div className="flex max-w-64 flex-wrap gap-1">
                           {row.tags.map((tag) => (
                             <button
                               key={tag}
@@ -274,17 +275,24 @@ export function ScenarioListPage() {
                           ))}
                         </div>
                       </TableCell>
+                      <TableCell className="text-right">
+                        {row.status !== 'active' ? null : (
+                          <Button size="icon-sm" variant="ghost" asChild>
+                            <Link to={`/runs/new?scenario=${row.id}`} aria-label={`Run ${row.scenario_key}`} title="Run" onClick={(e) => e.stopPropagation()}><Play aria-hidden /></Link>
+                          </Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   ))}
-              {!list.isPending && rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
-                    {hasFilters ? 'No scenarios match these filters.' : 'No scenarios yet. Seed the database or import a JSON file.'}
-                  </TableCell>
-                </TableRow>
-              ) : null}
             </TableBody>
           </Table>
+          {!list.isPending && rows.length === 0 ? (
+            hasFilters ? (
+              <EmptyState title="No scenarios match these filters" action={<Button size="sm" variant="outline" onClick={clear}>Clear filters</Button>} />
+            ) : (
+              <EmptyState icon={ListChecks} title="No scenarios yet">Seed the database or import a JSON file.</EmptyState>
+            )
+          ) : null}
         </div>
       )}
 

@@ -79,6 +79,7 @@ function mockApi(scenario: ScenarioDetail) {
   return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/taxonomy') return { data: taxonomy }
     if (url === '/scenarios') return { data: page }
+    if (url === '/runs') return { data: { items: [], next_cursor: null } }
     if (url === '/scenarios/a1') return { data: scenario }
     throw new Error(`unexpected GET ${url}`)
   })
@@ -107,6 +108,15 @@ describe('scenario pages', () => {
     expect(within(row).getByText('v1')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /import json/i })).not.toBeInTheDocument()
     expect(screen.getByText(/1 scenario\./)).toBeInTheDocument()
+  })
+
+  it('shows how a scenario did in past runs', async () => {
+    signIn('viewer')
+    const get = mockApi(detail(false))
+    renderRoutes(routes, '/scenarios/a1')
+    await userEvent.click(await screen.findByRole('tab', { name: 'Results' }))
+    expect(await screen.findByText('Not run yet')).toBeInTheDocument()
+    expect(get).toHaveBeenCalledWith('/runs', { params: expect.objectContaining({ scenario_key: summary.scenario_key }) as unknown })
   })
 
   it('shows owner actions', async () => {
