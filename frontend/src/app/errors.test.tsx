@@ -1,8 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { renderRoutes } from '@/test/render'
+import { renderRoutes, signIn } from '@/test/render'
 
+import { RequireOwner } from './auth/guards'
 import { ErrorPage } from './ErrorPage'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -49,5 +50,20 @@ describe('error pages', () => {
     renderRoutes(routes(''), '/no/such/page')
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
     expect(screen.getByText('/no/such/page')).toBeInTheDocument()
+  })
+
+  it('shows owner-only pages to the owner and explains them to viewers', () => {
+    const routes = [{ path: '/agents/new', element: <RequireOwner><p>agent editor</p></RequireOwner> }]
+    signIn('viewer')
+    const viewer = renderRoutes(routes, '/agents/new')
+    expect(screen.getByRole('heading', { name: 'Owner access required' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to Overview' })).toHaveAttribute('href', '/dashboard')
+    expect(screen.queryByText('agent editor')).not.toBeInTheDocument()
+    viewer.unmount()
+
+    signIn('owner')
+    renderRoutes(routes, '/agents/new')
+    expect(screen.getByText('agent editor')).toBeInTheDocument()
+    signIn(null)
   })
 })

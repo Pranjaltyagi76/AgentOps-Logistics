@@ -26,7 +26,7 @@ const pct = (value: number | null | undefined) => formatKpi({ unit: 'rate', valu
 
 function Meter({ value, label }: { value: number | null | undefined; label: string }) {
   return (
-    <div className="flex min-w-32 items-center gap-2">
+    <div className="flex min-w-28 items-center gap-2">
       <MeterBar value={value ?? null} label={`${label} ${pct(value)}`} />
       <span className="w-14 text-right text-xs tabular-nums">{pct(value)}</span>
     </div>
@@ -40,16 +40,16 @@ const AGENT_COLUMNS: Column<AgentVersion>[] = [
     header: 'Agent',
     sort: (a) => `${a.agent_name} v${a.agent_version}`,
     cell: (a) => (
-      <Link to={`/runs?agent_name=${encodeURIComponent(a.agent_name)}`} className="font-mono text-xs font-medium hover:underline">
+      <Link to={`/runs?agent_name=${encodeURIComponent(a.agent_name)}`} className="font-mono text-xs font-medium break-words whitespace-normal hover:underline">
         {a.agent_name} v{a.agent_version}
       </Link>
     ),
   },
-  { id: 'runs', header: 'Scored runs', align: 'right', descFirst: true, sort: (a) => a.runs, cell: (a) => a.runs },
+  { id: 'runs', header: 'Scored runs', align: 'right', descFirst: true, className: 'hidden sm:table-cell', sort: (a) => a.runs, cell: (a) => a.runs },
   { id: 'pass', header: 'Pass rate', descFirst: true, sort: (a) => a.pass_rate, cell: (a) => <Meter value={a.pass_rate} label="Pass rate" /> },
-  { id: 'policy', header: 'Policy violations', descFirst: true, sort: (a) => a.policy_violation_rate, cell: (a) => <Meter value={a.policy_violation_rate} label="Policy violations" /> },
-  { id: 'score', header: 'Mean score', align: 'right', descFirst: true, sort: (a) => a.mean_score, cell: (a) => a.mean_score ?? 'unknown' },
-  { id: 'latency', header: 'Latency', align: 'right', sort: (a) => a.mean_latency_ms, cell: (a) => formatKpi({ unit: 'ms', value: a.mean_latency_ms }) },
+  { id: 'policy', header: 'Policy violations', descFirst: true, className: 'hidden lg:table-cell', sort: (a) => a.policy_violation_rate, cell: (a) => <Meter value={a.policy_violation_rate} label="Policy violations" /> },
+  { id: 'score', header: 'Mean score', align: 'right', descFirst: true, className: 'hidden md:table-cell', sort: (a) => a.mean_score, cell: (a) => a.mean_score ?? 'unknown' },
+  { id: 'latency', header: 'Latency', align: 'right', className: 'hidden md:table-cell', sort: (a) => a.mean_latency_ms, cell: (a) => formatKpi({ unit: 'ms', value: a.mean_latency_ms }) },
 ]
 
 function RecentCard({ title, note, to, link, children }: { title: string; note?: string; to: string; link: string; children: ReactNode }) {

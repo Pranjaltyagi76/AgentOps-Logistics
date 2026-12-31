@@ -1,7 +1,9 @@
+import { Lock } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { PageMessage } from '@/app/PageMessage'
+import { Button } from '@/components/ui/button'
 
 import { useAuth } from './context'
 
@@ -18,10 +20,9 @@ export function RequireOwner({ children }: { children: ReactNode }) {
   const { isOwner } = useAuth()
   if (!isOwner) {
     return (
-      <Alert className="mx-auto max-w-xl">
-        <AlertTitle>Owner access required</AlertTitle>
-        <AlertDescription>Demo viewers can look at everything here but not change it. Sign in as the owner to edit.</AlertDescription>
-      </Alert>
+      <PageMessage icon={Lock} title="Owner access required" actions={<Button asChild variant="outline"><Link to="/dashboard">Go to Overview</Link></Button>}>
+        Demo viewers can look at everything here but not change it. Sign in as the owner to edit.
+      </PageMessage>
     )
   }
   return <>{children}</>
