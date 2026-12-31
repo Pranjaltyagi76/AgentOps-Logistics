@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { toApiError } from '@/lib/api'
 
-import { useAgent, useSaveAgent, useToolNames, validateAgent } from './api'
+import { useAgent, useProviders, useSaveAgent, useToolNames, validateAgent } from './api'
 import { RULE_BASED_PROFILES, type AgentConfig, type AgentWriteResult, type Provider } from './types'
 
 type Issue = { loc: string; msg: string }
@@ -33,6 +33,12 @@ const DEFAULTS: AgentConfig = {
   timeout_s: 60,
   max_retries: 2,
 }
+
+const PROVIDERS: { value: Provider; label: string }[] = [
+  { value: 'rule_based', label: 'Rule-based (no LLM)' },
+  { value: 'gemini', label: 'Google Gemini' },
+  { value: 'openai', label: 'OpenAI' },
+]
 
 const NOTICE: Record<AgentWriteResult['outcome'], (r: AgentWriteResult) => string> = {
   created: (r) => `Created ${r.agent.name} v${r.agent.version}.`,
@@ -94,6 +100,7 @@ function AgentForm(props: {
 }) {
   const navigate = useNavigate()
   const save = useSaveAgent()
+  const providers = useProviders()
   const [form, setForm] = useState<AgentConfig>(props.initial)
   const [issues, setIssues] = useState<Issue[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -202,9 +209,10 @@ function AgentForm(props: {
             <Select value={form.provider} onValueChange={(v) => setProvider(v as Provider)}>
               <SelectTrigger id="provider"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="rule_based">Rule-based (no LLM)</SelectItem>
-                <SelectItem value="gemini">Google Gemini (Phase 6)</SelectItem>
-                <SelectItem value="openai">OpenAI (later)</SelectItem>
+                {PROVIDERS.map((p) => {
+                  const status = providers.data?.find((s) => s.provider === p.value)
+                  return <SelectItem key={p.value} value={p.value}>{p.label}{status && !status.available ? ' (cannot run yet)' : ''}</SelectItem>
+                })}
               </SelectContent>
             </Select>
           </div>
