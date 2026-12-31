@@ -109,6 +109,21 @@ def test_viewer_never_receives_ground_truth(
     assert owner["can_edit"] is True
 
 
+def test_viewer_never_sees_tags_that_name_the_expected_action(
+    api: TestClient, owner_headers: H, viewer_headers: H, make_scenario: Factory
+) -> None:
+    scenario = make_scenario()
+    scenario["tags"] = ["delay", "escalation"]
+    created = _create(api, owner_headers, scenario)
+    detail = api.get(f"{BASE}/{created['id']}", headers=viewer_headers).json()
+    assert detail["tags"] == detail["visible"]["tags"] == ["delay"]
+    listed = api.get(BASE, headers=viewer_headers).json()["items"]
+    assert [i["tags"] for i in listed] == [["delay"]]
+    by_tag = {"tag": "escalation"}
+    assert api.get(BASE, params=by_tag, headers=viewer_headers).json()["total"] == 0
+    assert api.get(BASE, params=by_tag, headers=owner_headers).json()["total"] == 1
+
+
 def test_viewer_cannot_write(
     api: TestClient, owner_headers: H, viewer_headers: H, make_scenario: Factory
 ) -> None:

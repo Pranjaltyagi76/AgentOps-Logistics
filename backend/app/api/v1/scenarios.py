@@ -42,7 +42,15 @@ def get_service(settings: SettingsDep, db: Annotated[Session, Depends(get_db)]) 
 ServiceDep = Annotated[ScenarioService, Depends(get_service)]
 
 
-def _summary(row: Scenario) -> ScenarioSummaryOut:
+# Tags that name the expected action. They are part of the hidden answer: owner only.
+ANSWER_TAGS = frozenset({"escalation", "critical", "clarification", "data_correction"})
+
+
+def _viewer_tags(tags: list[str]) -> list[str]:
+    return [t for t in tags if t not in ANSWER_TAGS]
+
+
+def _summary(row: Scenario, principal: Principal) -> ScenarioSummaryOut:
     return ScenarioSummaryOut(
         id=row.id,
         scenario_key=row.scenario_key,
@@ -51,7 +59,7 @@ def _summary(row: Scenario) -> ScenarioSummaryOut:
         category=row.category,
         difficulty=row.difficulty,
         status=row.status,
-        tags=list(row.tags),
+        tags=list(row.tags) if principal.is_owner else _viewer_tags(row.tags),
         is_locked=row.is_locked,
         updated_at=row.updated_at,
     )
@@ -59,8 +67,9 @@ def _summary(row: Scenario) -> ScenarioSummaryOut:
 
 def _viewer_view(visible: dict[str, Any]) -> dict[str, Any]:
     """What viewers get: recipient names masked (NFR-06), and no author's description,
-    because it often states the expected cause or action."""
-    return redact_pii({k: v for k, v in visible.items() if k != "description"})
+    because it often states the expected cause or action (as do ANSWER_TAGS)."""
+    view = redact_pii({k: v for k, v in visible.items() if k != "description"})
+    return {**view, "tags": _viewer_tags(view["tags"])}
 
 
 def _detail(service: ScenarioService, row: Scenario, principal: Principal) -> ScenarioDetailOut:
@@ -73,7 +82,7 @@ def _detail(service: ScenarioService, row: Scenario, principal: Principal) -> Sc
         }
     versions = service.versions(row.scenario_key)
     return ScenarioDetailOut(
-        **_summary(row).model_dump(),
+        **_summary(row, principal).model_dump(),
         created_at=row.created_at,
         versions=[
             ScenarioVersionOut(
@@ -94,7 +103,7 @@ def _detail(service: ScenarioService, row: Scenario, principal: Principal) -> Sc
 @router.get("", response_model=ScenarioPageOut)
 def list_scenarios(
     service: ServiceDep,
-    _: PrincipalDep,
+    principal: PrincipalDep,
     category: Category | None = None,
     difficulty: Difficulty | None = None,
     status: ScenarioStatus | None = None,
@@ -103,11 +112,15 @@ def list_scenarios(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ScenarioPageOut:
+    if not principal.is_owner and tag in ANSWER_TAGS:
+        return ScenarioPageOut(items=[], next_cursor=None, total=0)
     filters = ListFilters(
         category=category, difficulty=difficulty, status=status, tag=tag, q=q or None
     )
     rows, next_cursor, total = service.list_page(filters, limit=limit, cursor=cursor)
-    return ScenarioPageOut(items=[_summary(r) for r in rows], next_cursor=next_cursor, total=total)
+    return ScenarioPageOut(
+        items=[_summary(r, principal) for r in rows], next_cursor=next_cursor, total=total
+    )
 
 
 @router.post("/validate", response_model=ValidateOut)
