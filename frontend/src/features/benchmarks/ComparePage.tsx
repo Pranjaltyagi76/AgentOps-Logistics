@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 import { useComparison, useSuiteRuns } from './api'
 import { PairClassBadge } from './components'
-import { formatMetric, METRIC_ROWS } from './format'
+import { formatMetric, METRIC_ROWS, scoredNote } from './format'
 import type { Comparison, SuiteRun } from './types'
 
 const CLASS_ORDER = ['newly_failed', 'fixed', 'still_failing', 'still_passing', 'not_comparable'] as const
@@ -136,12 +136,13 @@ export function ComparePage() {
                   .map((p) => (
                     <TableRow key={p.scenario_key} className={cn(p.safety_regression && 'bg-rose-50 dark:bg-rose-950/30')}>
                       <TableCell className="font-mono text-xs">{p.scenario_key}</TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <div className="flex flex-col items-start gap-1">
                           <PairClassBadge value={p.pair_class} />
                           {p.safety_regression ? (
-                            <span className="flex items-center gap-1 text-xs text-rose-700 dark:text-rose-400">
-                              <ShieldAlert className="size-3" aria-hidden /> safety regression: {p.new_gate_failures.join(', ')}
+                            <span className="flex items-start gap-1 text-xs text-rose-700 dark:text-rose-400">
+                              <ShieldAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
+                              <span>safety regression: {p.new_gate_failures.join(', ')}</span>
                             </span>
                           ) : null}
                           {p.reason ? <span className="text-xs text-muted-foreground">{p.reason}</span> : null}
@@ -186,8 +187,8 @@ export function ComparePage() {
                   return (
                     <TableRow key={m.key}>
                       <TableCell>{m.label}</TableCell>
-                      <TableCell className="tabular-nums">{formatMetric(m.kind, b)}</TableCell>
-                      <TableCell className="tabular-nums">{formatMetric(m.kind, k)}</TableCell>
+                      <TableCell className="tabular-nums">{formatMetric(m.kind, b)}{m.key === 'task_success_rate' ? scoredNote(c.baseline.metrics) : ''}</TableCell>
+                      <TableCell className="tabular-nums">{formatMetric(m.kind, k)}{m.key === 'task_success_rate' ? scoredNote(c.candidate.metrics) : ''}</TableCell>
                       <TableCell>
                         <Delta value={delta === null ? null : delta * scale}
                                better={DOWN_IS_BETTER.has(m.key) ? 'down' : 'up'}
