@@ -190,7 +190,7 @@ describe('dashboard and reports', () => {
     expect(await screen.findByRole('button', { name: /export csv/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /export json/i })).toBeInTheDocument()
     expect(screen.getByText('demo')).toBeInTheDocument()
-    expect(within(screen.getByRole('table', { name: 'Scenario results' })).getByText('no_forbidden_action')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Scenario results' })).getByText('No forbidden action')).toBeInTheDocument()
     expect(screen.getByText(/leave out expected values/)).toBeInTheDocument()
   })
 
