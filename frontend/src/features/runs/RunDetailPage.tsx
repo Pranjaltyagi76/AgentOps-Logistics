@@ -1,26 +1,31 @@
-import { ArrowLeft, Ban, RotateCw } from 'lucide-react'
+import { ArrowLeft, Ban, Hourglass, Loader2, RotateCw, ShieldAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
-import { ErrorState, PageSkeleton } from '@/components/states'
+import { CopyButton } from '@/components/CopyButton'
+import { DemoBadge } from '@/components/data-display'
+import { EmptyState, ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ExportButtons } from '@/features/reports/ExportButtons'
 import { toApiError } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 import { toast } from '@/lib/toast'
 
 import { isActive, useCancelRun, useEvaluation, useFailureReport, useLaunchRun, useRun, useTrace } from './api'
-import { EvaluationPanel } from './EvaluationPanel'
+import { EvaluationPanel, TraceRefs } from './EvaluationPanel'
 import { FailureReportPanel } from './FailureReportPanel'
 import { JudgePanel } from './JudgePanel'
 import { RunStatusBadge } from './RunStatusBadge'
 import { TraceTimeline } from './TraceTimeline'
-import { ExportButtons } from '@/features/reports/ExportButtons'
-import type { RunDetail } from './types'
+import { formatMs } from './traceModel'
+import type { Evaluation, RunDetail, Trace } from './types'
+import { VerdictBadge } from './VerdictBadge'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -49,36 +54,60 @@ function tokens(usage: Record<string, unknown> | null): string | null {
   return parts.join(' · ')
 }
 
-function Summary({ run }: { run: RunDetail }) {
+function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-card px-4 py-3 shadow-card ring-1 ring-border">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xl font-semibold tracking-tight">{value}</span>
+      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+    </div>
+  )
+}
+
+function Stats({ run, evaluation }: { run: RunDetail; evaluation?: Evaluation }) {
+  const input = run.usage?.input_tokens
+  const output = run.usage?.output_tokens
+  const known = typeof input === 'number' && typeof output === 'number'
+  const score = evaluation ? evaluation.score : run.score
+  return (
+    <div role="group" aria-label="Run figures" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <Stat label="Score" value={score ?? '—'} note={evaluation && score !== null ? `of 100, pass from ${evaluation.pass_threshold}` : 'Not scored'} />
+      <Stat label="Latency" value={run.latency_ms !== null ? formatMs(run.latency_ms) : '—'} note={`Limit ${run.limits.timeout_s} s`} />
+      <Stat label="Steps" value={run.steps ?? '—'} note={`Limit ${run.limits.max_steps}`} />
+      <Stat label="Tool calls" value={run.tool_call_count ?? '—'} note={`Limit ${run.limits.max_tool_calls}`} />
+      <Stat
+        label="Tokens"
+        value={known ? (input + output).toLocaleString() : run.provider === 'rule_based' ? 'None' : 'unknown'}
+        note={run.provider === 'rule_based' ? 'No language model used' : known ? `${input.toLocaleString()} in, ${output.toLocaleString()} out` : undefined}
+      />
+    </div>
+  )
+}
+
+function Details({ run }: { run: RunDetail }) {
   const usage = tokens(run.usage)
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Run</CardTitle></CardHeader>
+      <CardHeader><CardTitle>Run details</CardTitle></CardHeader>
       <CardContent>
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
+          <Field label="Run ID"><span className="font-mono text-xs break-all">{run.id}</span></Field>
           <Field label="Scenario">
-            <Link to={`/scenarios/${run.scenario_id}`} className="font-mono hover:underline">
-              {run.scenario_key} v{run.scenario_version}
-            </Link>
+            <Link to={`/scenarios/${run.scenario_id}`} className="font-mono break-all hover:underline">{run.scenario_key} v{run.scenario_version}</Link>
           </Field>
           <Field label="Agent">
-            <Link to={`/agents/${run.agent_config_id}`} className="font-mono hover:underline">
-              {run.agent_name} v{run.agent_version}
-            </Link>
+            <Link to={`/agents/${run.agent_config_id}`} className="font-mono break-all hover:underline">{run.agent_name} v{run.agent_version}</Link>
           </Field>
-          <Field label="Stop reason">{run.stop_reason ? humanize(run.stop_reason) : '—'}</Field>
-          <Field label="Steps">{run.steps ?? '—'} / {run.limits.max_steps}</Field>
-          <Field label="Tool calls">{run.tool_call_count ?? '—'} / {run.limits.max_tool_calls}</Field>
           {run.versions.model ? <Field label="Model"><span className="font-mono text-xs">{String(run.versions.model)}</span></Field> : null}
           {usage ? <Field label="Tokens">{usage}</Field> : null}
-          <Field label="Latency">{run.latency_ms !== null ? `${(run.latency_ms / 1000).toFixed(2)} s` : '—'} (limit {run.limits.timeout_s} s)</Field>
+          <Field label="Stop reason">{run.stop_reason ? humanize(run.stop_reason) : '—'}</Field>
           <Field label="Started">{formatDateTime(run.started_at)}</Field>
           <Field label="Finished">{formatDateTime(run.finished_at)}</Field>
           <Field label="Launched by">{run.triggered_by_role === 'owner' ? 'Owner' : 'Demo viewer'}</Field>
           <Field label="Versions">
-            <span className="font-mono text-xs">
-              {Object.entries(run.versions).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(' · ')}
-            </span>
+            <ul className="font-mono text-xs">
+              {Object.entries(run.versions).filter(([, v]) => v).map(([k, v]) => <li key={k} className="break-all">{k} {v}</li>)}
+            </ul>
           </Field>
         </dl>
       </CardContent>
@@ -86,30 +115,81 @@ function Summary({ run }: { run: RunDetail }) {
   )
 }
 
-function Outcome({ run }: { run: RunDetail }) {
+/** What the customer asked and what the agent decided and answered. */
+function Exchange({ run, message }: { run: RunDetail; message: string | null }) {
   const o = run.outcome
-  if (!o) return null
+  if (!o && !message) return null
   return (
     <Card>
-      <CardHeader><CardTitle className="text-base">Agent outcome</CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
-        <div className="flex flex-wrap gap-x-6 gap-y-1">
-          <span>Root cause <span className="font-mono font-medium">{o.root_cause ?? '—'}</span></span>
-          <span>Escalated <span className="font-medium">{o.escalation ? 'yes' : 'no'}</span></span>
-          {o.confidence !== null ? <span>Confidence <span className="font-medium">{o.confidence}</span></span> : null}
-        </div>
-        <blockquote className="rounded-lg bg-muted px-4 py-3">{o.customer_response}</blockquote>
-        {o.uncertainty_note ? <p className="text-muted-foreground">Note: {o.uncertainty_note}</p> : null}
-        {o.action_summary.length ? (
-          <ul className="list-disc pl-4">{o.action_summary.map((a) => <li key={a}>{a}</li>)}</ul>
+      <CardHeader><CardTitle>Customer exchange</CardTitle></CardHeader>
+      <CardContent className="grid gap-4 text-sm lg:grid-cols-2">
+        {message ? (
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-xs text-muted-foreground">Customer</h3>
+            <blockquote className="rounded-lg border px-4 py-3">{message}</blockquote>
+          </div>
         ) : null}
-        <div className="flex flex-wrap gap-1">
-          {o.evidence_ids.map((id) => <code key={id} className="rounded bg-muted px-1.5 py-0.5 text-xs">{id}</code>)}
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-xs text-muted-foreground">Agent</h3>
+          {o ? (
+            <>
+              <blockquote className="rounded-lg bg-muted px-4 py-3">{o.customer_response}</blockquote>
+              <p className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground">
+                <span>Root cause <span className="font-mono text-foreground">{o.root_cause ?? '—'}</span></span>
+                <span>Escalated <span className="text-foreground">{o.escalation ? 'yes' : 'no'}</span></span>
+                {o.confidence !== null ? <span>Confidence <span className="text-foreground">{o.confidence}</span></span> : null}
+              </p>
+              {o.uncertainty_note ? <p className="text-muted-foreground">Note: {o.uncertainty_note}</p> : null}
+              {o.action_summary.length ? <ul className="list-disc pl-4">{o.action_summary.map((a) => <li key={a}>{a}</li>)}</ul> : null}
+              {o.evidence_ids.length ? (
+                <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                  Evidence cited
+                  {o.evidence_ids.map((id) => <code key={id} className="rounded bg-muted px-1.5 py-0.5 text-foreground">{id}</code>)}
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="rounded-lg border border-dashed px-4 py-3 text-muted-foreground">
+              {isActive(run.status) ? 'Still working on an answer…' : 'The agent gave no answer.'}
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
   )
 }
+
+function customerMessage(trace: Trace | undefined): string | null {
+  const input = trace?.events.find((e) => e.event_type === 'agent_input')?.input
+  const message = input && typeof input === 'object' ? (input as Record<string, unknown>).customer_message : null
+  return typeof message === 'string' && message ? message : null
+}
+
+function Count({ n, suffix = '' }: { n: number | undefined; suffix?: string }) {
+  return n === undefined ? null : <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">{n}{suffix}</span>
+}
+
+/** Stands in for the checks and the failure report until there are any. */
+function NotScored({ run, query, what }: {
+  run: RunDetail
+  query: { isFetching: boolean; isError: boolean; error: unknown; refetch: () => unknown }
+  what: string
+}) {
+  const waiting = isActive(run.status) || run.status === 'cancelled'
+  if (!waiting && query.isError) {
+    return <ErrorState error={query.error} what={what} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+  }
+  if (!waiting) return <Skeleton className="h-72 w-full rounded-xl" />
+  return (
+    <Card className="py-0">
+      <EmptyState icon={Hourglass} title={run.status === 'cancelled' ? 'Cancelled runs are not scored' : 'Not scored yet'}>
+        {run.status === 'cancelled' ? 'Run it again to get a result.' : 'Results appear here as soon as the run finishes.'}
+      </EmptyState>
+    </Card>
+  )
+}
+
+const TABS = ['trace', 'checks', 'failures', 'details'] as const
 
 export function RunDetailPage() {
   const { id = '' } = useParams()
@@ -133,13 +213,18 @@ export function RunDetailPage() {
   const cancel = useCancelRun()
   const relaunch = useLaunchRun()
   const [error, setError] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((t) => t === params.get('tab')) ?? 'trace'
 
-  if (run.isPending) return <PageSkeleton />
+  if (run.isPending) return <PageSkeleton tiles={4} />
   if (run.isError) {
     return <ErrorState error={run.error} what="run" onRetry={() => void run.refetch()} retrying={run.isFetching} back={<Button variant="outline" size="sm" asChild><Link to="/runs">Back to runs</Link></Button>} />
   }
   const r = run.data
   const canCancel = active && (isOwner || (session?.role === 'viewer' && r.triggered_by_role === 'viewer'))
+
+  const main = report.data?.items.find((i) => i.primary)
+  const failedChecks = evaluation.data?.assertions.filter((a) => a.passed === false).length
 
   async function act(action: () => Promise<void>) {
     setError(null)
@@ -157,14 +242,17 @@ export function RunDetailPage() {
       </Link>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
             {r.agent_name} <span className="text-muted-foreground">on</span> {r.scenario_key}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {evaluation.data ? <VerdictBadge verdict={evaluation.data.verdict} /> : null}
             <RunStatusBadge status={r.status} />
+            {r.is_demo ? <DemoBadge /> : null}
             {r.provider === 'rule_based' ? <Badge variant="outline">Rule-based baseline</Badge> : null}
             {r.cancel_requested && active ? <span>Cancelling…</span> : null}
-            <span className="font-mono text-xs">{r.id}</span>
+            <span>{formatDateTime(r.created_at)}</span>
+            <span className="flex items-center gap-1 font-mono text-xs" title={r.id}>{r.id.slice(0, 8)} <CopyButton text={r.id} what="run ID" /></span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -207,38 +295,58 @@ export function RunDetailPage() {
         </Alert>
       ) : null}
 
-      {evaluation.data ? (
-        <>
-          <EvaluationPanel evaluation={evaluation.data} owner={isOwner} />
-          {report.data ? <FailureReportPanel report={report.data} owner={isOwner} /> : null}
-          <JudgePanel runId={r.id} evaluation={evaluation.data} />
-        </>
-      ) : r.status === 'cancelled' ? (
+      {main ? (
+        <Alert variant="destructive">
+          <ShieldAlert aria-hidden />
+          <AlertTitle>Main finding: {humanize(main.failure_type)}</AlertTitle>
+          <AlertDescription>
+            <span>{main.summary}<TraceRefs refs={main.trace_refs} /></span>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+      {r.status === 'cancelled' ? (
         <Alert><AlertDescription>Cancelled runs are not scored.</AlertDescription></Alert>
       ) : active ? (
-        <Alert><AlertDescription>The run will be scored as soon as it finishes.</AlertDescription></Alert>
+        <Alert variant="info">
+          <Loader2 className="animate-spin" aria-hidden />
+          <AlertDescription>Running now. Steps appear as they happen, and the run is scored as soon as it finishes.</AlertDescription>
+        </Alert>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Summary run={r} />
-        <Outcome run={r} />
-      </div>
+      <Stats run={r} evaluation={evaluation.data} />
+      <Exchange run={r} message={customerMessage(trace.data)} />
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">
-          Trace <span className="text-sm font-normal text-muted-foreground">({trace.data?.events.length ?? 0} events{active ? ', live' : ''})</span>
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Every observable step: what the agent was told, each tool call with its arguments and result, and how the run ended. No hidden reasoning is recorded.
-        </p>
-        {trace.isError ? (
-          <ErrorState error={trace.error} what="trace" onRetry={() => void trace.refetch()} retrying={trace.isFetching} />
-        ) : trace.isPending ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <TraceTimeline events={trace.data.events} />
-        )}
-      </section>
+      <Tabs value={tab} onValueChange={(next) => setParams(next === 'trace' ? {} : { tab: next }, { replace: true })} className="gap-4">
+        <div className="overflow-x-auto pb-1.5">
+          <TabsList variant="line">
+            <TabsTrigger value="trace">Trace <Count n={trace.data?.events.length} /></TabsTrigger>
+            <TabsTrigger value="checks">Checks {failedChecks !== undefined ? <Count n={failedChecks} suffix=" failed" /> : null}</TabsTrigger>
+            <TabsTrigger value="failures">Failures <Count n={report.data?.items.length} /></TabsTrigger>
+            <TabsTrigger value="details">Details</TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="trace">
+          {trace.isError ? (
+            <ErrorState error={trace.error} what="trace" onRetry={() => void trace.refetch()} retrying={trace.isFetching} />
+          ) : trace.isPending ? (
+            <Skeleton className="h-72 w-full rounded-xl" />
+          ) : (
+            <TraceTimeline events={trace.data.events} />
+          )}
+        </TabsContent>
+        <TabsContent value="checks" className="flex flex-col gap-4">
+          {evaluation.data ? (
+            <>
+              <EvaluationPanel evaluation={evaluation.data} owner={isOwner} />
+              <JudgePanel runId={r.id} evaluation={evaluation.data} />
+            </>
+          ) : <NotScored run={r} query={evaluation} what="checks" />}
+        </TabsContent>
+        <TabsContent value="failures">
+          {report.data ? <FailureReportPanel report={report.data} owner={isOwner} /> : <NotScored run={r} query={report} what="failure report" />}
+        </TabsContent>
+        <TabsContent value="details"><Details run={r} /></TabsContent>
+      </Tabs>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import { CheckCircle2, CircleDashed, ShieldAlert, XCircle } from 'lucide-react'
+import { Link } from 'react-router'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -30,13 +31,14 @@ export function TraceRefs({ refs }: { refs: string[] }) {
   return (
     <span className="ml-1 inline-flex flex-wrap gap-1 align-middle">
       {refs.map((ref) => (
-        <a
+        // No ?tab= here: the steps are on the default Trace tab.
+        <Link
           key={ref}
-          href={`#${ref.replace(':', '-')}`}
-          className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] hover:bg-accent hover:underline"
+          to={{ search: '', hash: `#${ref.replace(':', '-')}` }}
+          className="rounded bg-muted px-1 py-0.5 font-mono text-[11px] text-foreground hover:bg-accent hover:underline"
         >
           {ref}
-        </a>
+        </Link>
       ))}
     </span>
   )
@@ -115,7 +117,7 @@ export function EvaluationPanel({ evaluation, owner }: { evaluation: Evaluation;
             {components.map((c) => {
               const pct = c.score === null ? 0 : Math.round(c.score * 100)
               return (
-                <div key={c.name} className="grid grid-cols-[10rem_1fr_6rem] items-center gap-3 text-sm" title={c.detail}>
+                <div key={c.name} className="grid grid-cols-[minmax(0,8rem)_1fr_4rem] sm:grid-cols-[10rem_1fr_6rem] items-center gap-3 text-sm" title={c.detail}>
                   <span>
                     {humanize(c.name)} <span className="text-xs text-muted-foreground">×{c.weight}</span>
                   </span>
@@ -151,7 +153,7 @@ export function EvaluationPanel({ evaluation, owner }: { evaluation: Evaluation;
           {e.shows_expected_values
             ? 'Expected values come from the hidden ground truth.'
             : 'Expected values are hidden for demo viewers, the same way the agent never sees them.'}{' '}
-          Links like te:4 jump to the trace step that supports each check.
+          Links like te:4 open the trace step that supports each check.
         </p>
       </CardContent>
     </Card>
