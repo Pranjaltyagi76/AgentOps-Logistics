@@ -1,19 +1,13 @@
 import { CheckCircle2, Lightbulb, Stethoscope } from 'lucide-react'
 
-import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { TraceRefs } from './EvaluationPanel'
-import type { FailureItem, FailureReport, Severity } from './types'
-
-const SEVERITY_TONE: Record<Severity, BadgeTone> = {
-  critical: 'critical',
-  high: 'serious',
-  medium: 'warning',
-  low: 'neutral',
-}
+import { SEVERITY_TONE } from './severity'
+import type { FailureItem, FailureReport } from './types'
 
 function Item({ item, owner }: { item: FailureItem; owner: boolean }) {
   return (

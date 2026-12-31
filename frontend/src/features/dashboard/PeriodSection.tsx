@@ -6,10 +6,11 @@ import { Sparkline } from '@/components/charts/Sparkline'
 import type { ChartColor } from '@/components/charts/types'
 import { DemoBadge, MeterRow } from '@/components/data-display'
 import { EmptyState, ErrorState } from '@/components/states'
-import { Badge, type BadgeTone } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { SEVERITY_TONE } from '@/features/runs/severity'
 import { formatDate, formatDateTime, humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +20,6 @@ import { formatKpi } from './format'
 import { ChangeNote, KpiTile } from './KpiTile'
 
 const AGENT_COLORS: ChartColor[] = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5']
-const SEVERITY_TONE: Record<string, BadgeTone> = { critical: 'critical', high: 'danger', medium: 'warning', low: 'neutral' }
 
 /** Fewer known points than this say nothing about a trend. */
 const MIN_TREND = 4
