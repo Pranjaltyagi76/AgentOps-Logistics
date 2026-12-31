@@ -6,9 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { API_BASE_URL, toApiError } from '@/lib/api'
 
-import { useHealth, useVersion } from './api'
-
-type CheckState = 'loading' | 'ok' | 'down' | 'unreachable'
+import { checkStates, useHealth, useVersion, type CheckState } from './api'
 
 function StateBadge({ state }: { state: CheckState }) {
   switch (state) {
@@ -56,19 +54,7 @@ export function StatusPage() {
   const version = useVersion()
 
   const healthError = health.error ? toApiError(health.error) : null
-  // A 503 means the API answered but its database did not; no status means no API at all.
-  const apiState: CheckState = health.isPending
-    ? 'loading'
-    : healthError && healthError.status === null
-      ? 'unreachable'
-      : 'ok'
-  const dbState: CheckState = health.isPending
-    ? 'loading'
-    : health.data?.db === 'ok'
-      ? 'ok'
-      : apiState === 'unreachable'
-        ? 'unreachable'
-        : 'down'
+  const { api: apiState, db: dbState } = checkStates(health)
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
