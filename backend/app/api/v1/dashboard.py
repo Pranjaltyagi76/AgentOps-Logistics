@@ -1,7 +1,7 @@
 """Dashboard summary and report exports (FR-09, FR-10). Read-only; any signed-in principal."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -14,6 +14,7 @@ from app.core.errors import AppError
 from app.db.models import Run, SuiteRun
 from app.db.session import get_db
 from app.services.dashboard.service import summary
+from app.services.dashboard.trends import Bucket, trends
 from app.services.reports.service import (
     run_report,
     run_report_csv,
@@ -100,6 +101,67 @@ def dashboard_summary(
 ) -> dict[str, Any]:
     """KPIs, failure types, agent versions and recent activity; each KPI carries its SQL."""
     return summary(db, include_demo=include_demo, include_visitors=include_visitors)
+
+
+class TrendMeasures(BaseModel):
+    runs: int
+    scored: int
+    passed: int
+    failed: int
+    failed_policy: int
+    platform_errors: int
+    policy_violations: int
+    pass_rate: float | None  # None = unknown (no scored runs)
+    task_success_rate: float | None
+    mean_score: float | None
+    mean_latency_ms: float | None
+
+
+class TrendPointOut(TrendMeasures):
+    date: date  # the day, or the Monday of the week
+
+
+class AgentTrendOut(BaseModel):
+    agent_name: str
+    agent_version: int
+    provider: str
+    points: list[TrendPointOut]
+
+
+class TrendsOut(BaseModel):
+    days: int
+    bucket: Bucket
+    start_date: date
+    end_date: date
+    include_demo: bool
+    include_visitors: bool
+    current: TrendMeasures
+    previous: TrendMeasures  # the same number of days just before start_date
+    points: list[TrendPointOut]
+    agents: list[AgentTrendOut]
+    queries: dict[str, str]
+
+
+@router.get("/dashboard/trends", response_model=TrendsOut)
+def dashboard_trends(
+    db: DbDep,
+    _: PrincipalDep,
+    days: Annotated[int, Query(ge=1, le=365, description="Ends today (UTC)")] = 30,
+    bucket: Bucket = "day",
+    include_demo: bool = True,
+    include_visitors: bool = False,
+) -> dict[str, Any]:
+    """Results per UTC day or week, overall and per agent version, and the period before.
+
+    Days without runs are included with 0 runs and null rates. The first week can be partial.
+    """
+    return trends(
+        db,
+        days=days,
+        bucket=bucket,
+        include_demo=include_demo,
+        include_visitors=include_visitors,
+    )
 
 
 def _export(document: dict[str, Any], csv_text: str, fmt: Format, filename: str) -> Response:
