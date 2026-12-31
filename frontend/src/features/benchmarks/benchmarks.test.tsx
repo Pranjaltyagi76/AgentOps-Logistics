@@ -6,7 +6,6 @@ import { renderRoutes, signIn } from '@/test/render'
 
 import { ComparePage } from './ComparePage'
 import { scoredNote } from './format'
-import { SuiteListPage } from './SuiteListPage'
 import { SuiteRunPage } from './SuiteRunPage'
 import type { Comparison, Suite, SuiteMetrics, SuiteRunDetail } from './types'
 
@@ -76,7 +75,6 @@ function mockGet(suiteRunDetail: SuiteRunDetail = suiteRun) {
 }
 
 const routes = [
-  { path: '/suites', element: <SuiteListPage /> },
   { path: '/suite-runs/:id', element: <SuiteRunPage /> },
   { path: '/compare', element: <ComparePage /> },
 ]
@@ -85,16 +83,6 @@ describe('benchmark pages', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     signIn(null)
-  })
-
-  it('lists suites with their scenarios and past suite runs', async () => {
-    signIn('viewer')
-    mockGet()
-    renderRoutes(routes, '/suites')
-    expect(await screen.findByText('MVP set')).toBeInTheDocument()
-    expect(screen.getByText('delay_hub_congestion_001 v1')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /new suite/i })).toBeNull() // owner only
-    expect(await screen.findByText('20%')).toBeInTheDocument() // task success of the past suite run
   })
 
   it('shows live progress and per-scenario results with the main finding', async () => {

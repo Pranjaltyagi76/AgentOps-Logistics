@@ -1,25 +1,81 @@
-import { FlaskConical, GitCompareArrows, Pencil, Plus } from 'lucide-react'
-import { Link, useNavigate } from 'react-router'
+import { ArrowRight, FlaskConical, GitCompareArrows, Plus } from 'lucide-react'
+import { Link } from 'react-router'
 
 import { useAuth } from '@/app/auth/context'
-import { DataTable } from '@/components/DataTable'
+import { DemoBadge, MeterRow } from '@/components/data-display'
 import { EmptyState, ErrorState, PageSkeleton } from '@/components/states'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 
-import { useSuiteRuns, useSuites } from './api'
-import { SUITE_RUN_COLUMNS } from './runColumns'
-import { SuiteLaunchForm } from './SuiteLaunchForm'
+import { useBenchmarkRuns, useSuites } from './api'
+import { pct } from './format'
+import { rankVersions } from './standings'
+import type { Suite } from './types'
 
+const SHOWN = 3
+
+function SuiteCard({ suite }: { suite: Suite }) {
+  const runs = useBenchmarkRuns(suite.id)
+  const standings = rankVersions(runs.data ?? [], suite)
+  const ranked = standings.filter((s) => s.rank !== null)
+  const hidden = standings.length - Math.min(ranked.length, SHOWN)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">
+          <Link to={`/suites/${suite.id}`} className="hover:underline">{suite.title}</Link>
+        </CardTitle>
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span className="font-mono">{suite.name}</span>
+          <span>{suite.resolved.length} {suite.resolved.length === 1 ? 'scenario' : 'scenarios'}</span>
+          {suite.status === 'archived' ? <Badge variant="outline">Archived</Badge> : null}
+        </p>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-4">
+        {suite.description ? <p className="line-clamp-2 text-sm text-muted-foreground">{suite.description}</p> : null}
+        {suite.resolve_problem ? <Alert variant="destructive"><AlertDescription>{suite.resolve_problem}</AlertDescription></Alert> : null}
+        {runs.isPending ? <Skeleton className="h-20 w-full" /> : runs.isError ? (
+          <ErrorState bare error={runs.error} what="results" onRetry={() => void runs.refetch()} retrying={runs.isFetching} />
+        ) : ranked.length ? (
+          <ol className="flex flex-col gap-3" aria-label={`Task success on ${suite.name}`}>
+            {ranked.slice(0, SHOWN).map((s) => (
+              <MeterRow
+                key={s.name}
+                name={<><span className="mr-2 text-muted-foreground tabular-nums">{s.rank}</span>{s.name}{s.run.is_demo ? <DemoBadge className="ml-2" /> : null}</>}
+                figure={pct(s.run.metrics!.task_success_rate)}
+                value={s.run.metrics!.task_success_rate}
+                label={`${s.name}: ${pct(s.run.metrics!.task_success_rate)} task success`}
+              />
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {standings.length ? 'No agent version has a fully scored run of this suite yet.' : 'No agent has run this suite yet.'}
+          </p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">
+            {ranked.length && hidden > 0 ? `${hidden} more ${hidden === 1 ? 'version' : 'versions'}` : ''}
+          </span>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to={`/suites/${suite.id}`} aria-label={`Open benchmark ${suite.name}`}>Open benchmark <ArrowRight aria-hidden /></Link>
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Which agent version does best on each suite. Launching and run history are on Evaluations. */
 export function SuiteListPage() {
   const { isOwner } = useAuth()
   const suites = useSuites()
-  const runs = useSuiteRuns()
-  const navigate = useNavigate()
 
   if (suites.isPending) return <PageSkeleton />
+  const newSuite = isOwner ? <Button size="sm" asChild><Link to="/suites/new"><Plus aria-hidden /> New suite</Link></Button> : null
 
   return (
     <div className="flex flex-col gap-6">
@@ -27,71 +83,31 @@ export function SuiteListPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Benchmarks</h1>
           <p className="text-sm text-muted-foreground">
-            Run one agent across a whole suite of scenarios, then compare two suite runs to see what was fixed and what broke.
+            How agent versions rank on the same set of scenarios. To run a suite, go to{' '}
+            <Link to="/evaluations" className="text-foreground underline underline-offset-4">Evaluations</Link>.
           </p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" asChild>
-            <Link to="/compare"><GitCompareArrows aria-hidden /> Compare</Link>
+            <Link to="/compare"><GitCompareArrows aria-hidden /> Compare runs</Link>
           </Button>
-          {isOwner ? (
-            <Button size="sm" asChild>
-              <Link to="/suites/new"><Plus aria-hidden /> New suite</Link>
-            </Button>
-          ) : null}
+          {newSuite}
         </div>
       </header>
 
       {suites.isError ? (
         <ErrorState error={suites.error} what="suites" onRetry={() => void suites.refetch()} retrying={suites.isFetching} />
+      ) : suites.data.length ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {suites.data.map((suite) => <SuiteCard key={suite.id} suite={suite} />)}
+        </div>
       ) : (
-        (suites.data ?? []).map((suite) => (
-          <Card key={suite.id}>
-            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <CardTitle className="text-base">{suite.title}</CardTitle>
-                <p className="font-mono text-xs text-muted-foreground">
-                  {suite.name} · {suite.tag ? `tag "${suite.tag}"` : 'explicit list'} · {suite.resolved.length} scenarios
-                </p>
-                {suite.description ? <p className="text-sm text-muted-foreground">{suite.description}</p> : null}
-              </div>
-              {isOwner ? (
-                <Button size="sm" variant="ghost" asChild>
-                  <Link to={`/suites/${suite.id}/edit`}><Pencil aria-hidden /> Edit</Link>
-                </Button>
-              ) : null}
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <div className="flex flex-wrap gap-1">
-                {suite.resolved.map((s) => (
-                  <Badge key={s.scenario_key} variant="secondary" className="font-mono text-[11px]">
-                    {s.scenario_key} v{s.version}
-                  </Badge>
-                ))}
-              </div>
-              {suite.resolve_problem ? (
-                <Alert variant="destructive"><AlertDescription>{suite.resolve_problem}</AlertDescription></Alert>
-              ) : (
-                <SuiteLaunchForm suites={[suite]} />
-              )}
-            </CardContent>
-          </Card>
-        ))
+        <Card className="py-0">
+          <EmptyState icon={FlaskConical} title="No suites yet" action={newSuite}>
+            A suite is a fixed set of scenarios, so agents can be measured on the same work.
+          </EmptyState>
+        </Card>
       )}
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Suite runs</h2>
-        <DataTable
-          label="suite runs"
-          query={runs}
-          columns={SUITE_RUN_COLUMNS}
-          rowKey={(r) => r.id}
-          onRowClick={(r) => void navigate(`/suite-runs/${r.id}`)}
-          searchText={(r) => `${r.suite_name} ${r.agent_name} v${r.agent_version} ${r.status}`}
-          initialSort={{ id: 'created', desc: true }}
-          empty={<EmptyState icon={FlaskConical} title="No suite runs yet">Choose an agent above and run a suite.</EmptyState>}
-        />
-      </section>
     </div>
   )
 }
