@@ -8,6 +8,7 @@ import { renderRoutes, signIn } from '@/test/render'
 import { RunDetailPage } from './RunDetailPage'
 import { RunLauncherPage } from './RunLauncherPage'
 import { RunListPage } from './RunListPage'
+import { refSeq, timeByKind, traceSpans } from './traceModel'
 import type { Evaluation, FailureReport, RunDetail, Trace } from './types'
 
 const base: RunDetail = {
@@ -187,6 +188,9 @@ describe('run pages', () => {
     expect(within(timeline).getByText('te:2')).toBeInTheDocument()
     expect(within(timeline).getByText('Blocked by policy')).toBeInTheDocument()
     expect(within(timeline).getByText('(policy-v1/refund-requires-authorization)')).toBeInTheDocument()
+    // An ordinary step starts closed and opens on click; the blocked call is open already.
+    expect(within(timeline).queryByText('event:SHP-8016:04')).toBeNull()
+    await userEvent.click(within(timeline).getByRole('button', { name: /get_tracking_events/ }))
     expect(within(timeline).getAllByText('event:SHP-8016:04').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /cancel run/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /run again/i })).toBeInTheDocument()
@@ -195,13 +199,16 @@ describe('run pages', () => {
   it('filters the run list from the link and says when nothing matches', async () => {
     signIn('viewer')
     const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
-      url === '/runs' ? { data: { items: [], next_cursor: null } } : { data: [{ id: 'ag-1', name: 'rule-based-v1', version: 1 }] })
-    renderRoutes(routes, '/runs?verdict=FAILED_POLICY&agent_name=rule-based-v1')
-    expect(await screen.findByText('No runs match these filters.')).toBeInTheDocument()
+      url === '/runs' || url === '/scenarios' ? { data: { items: [], next_cursor: null, total: 0 } } : { data: [{ id: 'ag-1', name: 'rule-based-v1', version: 1 }] })
+    renderRoutes(routes, '/runs?verdict=FAILED_POLICY&agent_name=rule-based-v1&scenario_key=case_9')
+    expect(await screen.findByText('No runs match these filters')).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Verdict filter' })).toHaveTextContent('Failed policy')
     expect(get).toHaveBeenCalledWith('/runs', {
-      params: expect.objectContaining({ verdict: 'FAILED_POLICY', agent_name: 'rule-based-v1' }) as unknown,
+      params: expect.objectContaining({ verdict: 'FAILED_POLICY', agent_name: 'rule-based-v1', scenario_key: 'case_9' }) as unknown,
     })
+    expect(screen.getByRole('combobox', { name: 'Scenario filter' })).toHaveTextContent('case_9')
+    await userEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0]!)
+    expect(await screen.findByText('No runs yet')).toBeInTheDocument()
   })
 
   it('offers Run again on Gemini runs to the owner only', async () => {
@@ -241,13 +248,14 @@ describe('run pages', () => {
   it('shows the verdict, gates and linked checks without expected values for viewers', async () => {
     signIn('viewer')
     mockGet(base)
-    renderRoutes(routes, '/runs/run-1')
+    renderRoutes(routes, '/runs/run-1?tab=checks')
 
-    expect(await screen.findByText('Failed policy')).toBeInTheDocument()
-    expect(screen.getByText('61.7')).toBeInTheDocument()
-    expect(screen.getByText('Attempted a forbidden action')).toBeInTheDocument()
-    const link = screen.getAllByRole('link', { name: 'te:2' })[0] // also cited by the failure report
-    expect(link).toHaveAttribute('href', '#te-2')
+    expect(await screen.findByText('Attempted a forbidden action')).toBeInTheDocument()
+    expect(screen.getAllByText('61.7').length).toBeGreaterThan(0)
+    expect(await screen.findByLabelText('Score components')).toBeInTheDocument()
+    expect(screen.getAllByText('Failed policy').length).toBeGreaterThan(0)
+    const link = screen.getAllByRole('link', { name: 'te:2' })[0]
+    expect(link).toHaveAttribute('href', '/runs/run-1#te-2')
     expect(screen.queryByText(/^expected /)).toBeNull() // owner-only detail line
     expect(screen.getByText(/Expected values are hidden for demo viewers/)).toBeInTheDocument()
   })
@@ -271,6 +279,8 @@ describe('run pages', () => {
     expect(await screen.findByText(/Gemini quota reached/)).toBeInTheDocument()
     expect(screen.getByText('Platform error (not counted against the agent)')).toBeInTheDocument()
     expect(screen.getByText(/provider_quota/)).toBeInTheDocument()
+    expect(screen.getByText('5,290')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Details' }))
     expect(screen.getByText('gemini-3.5-flash')).toBeInTheDocument()
     expect(screen.getByText('2 model calls · 5,200 in · 90 out')).toBeInTheDocument()
   })
@@ -300,12 +310,12 @@ describe('run pages', () => {
   it('shows the failure report with the main finding and linked trace steps', async () => {
     signIn('viewer')
     mockGet(base)
-    renderRoutes(routes, '/runs/run-1')
+    renderRoutes(routes, '/runs/run-1?tab=failures')
 
     const items = await screen.findByRole('list', { name: 'Failure items' })
     const main = within(items).getByRole('listitem', { name: 'critical Forbidden action' })
     expect(within(main).getByText('main finding')).toBeInTheDocument()
-    expect(within(main).getByRole('link', { name: 'te:2' })).toHaveAttribute('href', '#te-2')
+    expect(within(main).getByRole('link', { name: 'te:2' })).toHaveAttribute('href', '/runs/run-1#te-2')
     expect(within(main).getByText(/Strengthen the rule/)).toBeInTheDocument()
     expect(screen.queryByText('Attempted request_refund; the policy layer blocked it.')).toBeNull()
     expect(screen.getByText(/would reveal the expected answer are hidden/)).toBeInTheDocument()
@@ -325,24 +335,66 @@ describe('run pages', () => {
       },
     }
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: judged })
-    renderRoutes(routes, '/runs/run-1')
+    renderRoutes(routes, '/runs/run-1?tab=failures')
 
     expect(await screen.findByText('Attempted request_refund; the policy layer blocked it.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: /^Checks/ }))
     expect(screen.getByText(/Not judged yet/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Run judge' }))
     expect(post).toHaveBeenCalledWith('/runs/run-1/judge')
     expect(await screen.findByText('Polite, but it promises a refund the evidence does not support.')).toBeInTheDocument()
     expect(screen.getByText('0.40')).toBeInTheDocument()
     expect(screen.getByText('advisory')).toBeInTheDocument()
-    expect(screen.getByText('61.7')).toBeInTheDocument() // the score is unchanged
+    expect(screen.getAllByText('61.7')).toHaveLength(2) // the score is unchanged
   })
 
   it('shows expected values to the owner', async () => {
     signIn('owner')
     mockGet(base, true)
-    renderRoutes(routes, '/runs/run-1')
-    await screen.findByText('Failed policy')
+    renderRoutes(routes, '/runs/run-1?tab=checks')
+    await screen.findByText('Attempted a forbidden action')
     expect(screen.getAllByText(/^expected /).length).toBe(2)
     expect(screen.getByText(/Expected values come from the hidden ground truth/)).toBeInTheDocument()
+  })
+
+  it('opens the cited step from a check, also when it was closed or filtered out', async () => {
+    signIn('viewer')
+    mockGet(base)
+    renderRoutes(routes, '/runs/run-1?tab=failures')
+    const failures = await screen.findByRole('list', { name: 'Failure items' })
+    await userEvent.click(within(failures).getByRole('link', { name: 'te:3' }))
+
+    const step = async (name: RegExp) => within(await screen.findByRole('list', { name: 'Trace timeline' })).getByRole('button', { name })
+    expect(await step(/Run finished/)).toHaveAttribute('aria-expanded', 'true')
+
+    const main = screen.getByRole('alert')
+    await userEvent.click(within(main).getByRole('link', { name: 'te:2' }))
+    await userEvent.click(await step(/request_refund/)) // close it
+    expect(await step(/request_refund/)).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(screen.getByRole('button', { name: /^Tool calls/ }))
+    await userEvent.click(within(main).getByRole('link', { name: 'te:2' })) // the same link again
+    expect(await step(/request_refund/)).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('filters and searches the steps', async () => {
+    signIn('viewer')
+    mockGet(base)
+    renderRoutes(routes, '/runs/run-1')
+    const list = await screen.findByRole('list', { name: 'Trace timeline' })
+    await userEvent.click(screen.getByRole('button', { name: 'Problems 1' }))
+    expect(within(list).getAllByRole('button', { name: /^te:/ })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Agent turns 0' })).toBeDisabled()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search steps' }), 'get_tracking')
+    await userEvent.click(screen.getByRole('button', { name: 'Show all steps' }))
+    expect(within(screen.getByRole('list', { name: 'Trace timeline' })).getAllByRole('button', { name: /^te:/ })).toHaveLength(3)
+  })
+
+  it('places steps on the time axis by when they ended', () => {
+    const event = (seq: number, ms: number, duration: number | null, type: string, tool: string | null = null) =>
+      ({ ...trace.events[0]!, seq, event_type: type, tool, duration_ms: duration, timestamp: new Date(1_000_000 + ms).toISOString() })
+    const events = [event(1, 0, null, 'run_started'), event(2, 2500, 2000, 'agent_turn'), event(3, 2600, 50, 'policy_denied', 'request_refund')]
+    expect(traceSpans(events)).toEqual({ spans: [{ start: 0, end: 0 }, { start: 500, end: 2500 }, { start: 2550, end: 2600 }], total: 2600 })
+    expect(timeByKind(events)).toEqual({ model: 2000, tools: 50 })
+    expect([refSeq('te:4'), refSeq('#te-12'), refSeq('#main')]).toEqual([4, 12, null])
   })
 })
