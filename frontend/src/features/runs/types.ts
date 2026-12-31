@@ -174,3 +174,10 @@ export interface FailureReport {
   items: FailureItem[]
   shows_details: boolean
 }
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  PASS: 'Pass',
+  FAIL: 'Fail',
+  FAILED_POLICY: 'Failed policy',
+  ERROR: 'Not scored',
+}

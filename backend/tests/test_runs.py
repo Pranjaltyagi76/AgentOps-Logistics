@@ -301,6 +301,11 @@ def test_list_runs_with_filters_and_pagination(
         RUNS, params={"status": "completed", "agent_name": "rule-based-v1"}, headers=viewer_headers
     ).json()
     assert len(done["items"]) == 3
+    passed = api.get(RUNS, params={"verdict": "PASS"}, headers=viewer_headers).json()
+    assert len(passed["items"]) == 3
+    failed = api.get(RUNS, params={"verdict": "FAILED_POLICY"}, headers=viewer_headers).json()
+    assert failed["items"] == []
+    assert api.get(RUNS, params={"verdict": "bogus"}, headers=viewer_headers).status_code == 422
     assert api.get(RUNS, params={"status": "bogus"}, headers=viewer_headers).status_code == 422
 
 

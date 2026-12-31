@@ -319,6 +319,10 @@
             "title": "Include Demo",
             "type": "boolean"
           },
+          "include_visitors": {
+            "title": "Include Visitors",
+            "type": "boolean"
+          },
           "kpis": {
             "items": {
               "$ref": "#/components/schemas/KpiOut"
@@ -350,12 +354,18 @@
           "version": {
             "title": "Version",
             "type": "string"
+          },
+          "visitor_runs": {
+            "title": "Visitor Runs",
+            "type": "integer"
           }
         },
         "required": [
           "version",
           "include_demo",
           "demo_runs",
+          "include_visitors",
+          "visitor_runs",
           "kpis",
           "failure_types",
           "agent_versions",
@@ -3901,6 +3911,16 @@
               "title": "Include Demo",
               "type": "boolean"
             }
+          },
+          {
+            "in": "query",
+            "name": "include_visitors",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Visitors",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -4133,6 +4153,23 @@
                 }
               ],
               "title": "Agent Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verdict",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(PASS|FAIL|FAILED_POLICY|ERROR)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
             }
           },
           {

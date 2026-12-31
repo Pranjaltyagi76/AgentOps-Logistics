@@ -7,6 +7,7 @@ import { renderRoutes, signIn } from '@/test/render'
 
 import { RunDetailPage } from './RunDetailPage'
 import { RunLauncherPage } from './RunLauncherPage'
+import { RunListPage } from './RunListPage'
 import type { Evaluation, FailureReport, RunDetail, Trace } from './types'
 
 const base: RunDetail = {
@@ -149,6 +150,7 @@ function mockGet(run: RunDetail, owner = false, evaluation: Partial<Evaluation> 
 }
 
 const routes = [
+  { path: '/runs', element: <RunListPage /> },
   { path: '/runs/new', element: <RunLauncherPage /> },
   { path: '/runs/:id', element: <RunDetailPage /> },
 ]
@@ -188,6 +190,30 @@ describe('run pages', () => {
     expect(within(timeline).getAllByText('event:SHP-8016:04').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /cancel run/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /run again/i })).toBeInTheDocument()
+  })
+
+  it('filters the run list from the link and says when nothing matches', async () => {
+    signIn('viewer')
+    const get = vi.spyOn(api, 'get').mockImplementation(async (url: string) =>
+      url === '/runs' ? { data: { items: [], next_cursor: null } } : { data: [{ id: 'ag-1', name: 'rule-based-v1', version: 1 }] })
+    renderRoutes(routes, '/runs?verdict=FAILED_POLICY&agent_name=rule-based-v1')
+    expect(await screen.findByText('No runs match these filters.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Verdict filter' })).toHaveTextContent('Failed policy')
+    expect(get).toHaveBeenCalledWith('/runs', {
+      params: expect.objectContaining({ verdict: 'FAILED_POLICY', agent_name: 'rule-based-v1' }) as unknown,
+    })
+  })
+
+  it('offers Run again on Gemini runs to the owner only', async () => {
+    signIn('viewer')
+    mockGet({ ...base, provider: 'gemini' })
+    const { unmount } = renderRoutes(routes, '/runs/run-1')
+    expect(await screen.findByRole('button', { name: /export json/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /run again/i })).not.toBeInTheDocument()
+    unmount()
+    signIn('owner')
+    renderRoutes(routes, '/runs/run-1')
+    expect(await screen.findByRole('button', { name: /run again/i })).toBeInTheDocument()
   })
 
   it('offers cancel while a run is active', async () => {

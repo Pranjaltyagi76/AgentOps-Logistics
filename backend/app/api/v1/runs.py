@@ -185,10 +185,13 @@ def list_runs(
     ] = None,
     scenario_key: Annotated[str | None, Query(max_length=80)] = None,
     agent_name: Annotated[str | None, Query(max_length=64)] = None,
+    verdict: Annotated[str | None, Query(pattern=r"^(PASS|FAIL|FAILED_POLICY|ERROR)$")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 25,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> RunPageOut:
-    filters = RunFilters(status=status, scenario_key=scenario_key, agent_name=agent_name)
+    filters = RunFilters(
+        status=status, scenario_key=scenario_key, agent_name=agent_name, verdict=verdict
+    )
     rows, next_cursor = service.list_page(filters, limit=limit, cursor=cursor)
     return RunPageOut(items=[RunSummaryOut(**_summary(r)) for r in rows], next_cursor=next_cursor)
 

@@ -46,6 +46,7 @@ class RunFilters:
     status: str | None = None
     scenario_key: str | None = None
     agent_name: str | None = None
+    verdict: str | None = None
 
 
 def _encode_cursor(run: Run) -> str:
@@ -297,6 +298,8 @@ class RunService:
             query = query.where(Run.scenario_key == filters.scenario_key)
         if filters.agent_name:
             query = query.where(Run.agent_name == filters.agent_name)
+        if filters.verdict:
+            query = query.where(Run.verdict == filters.verdict)
         if cursor:
             created, run_id = _decode_cursor(cursor)
             query = query.where(tuple_(Run.created_at, Run.id) < tuple_(created, run_id))

@@ -15,9 +15,15 @@ import {
 /** Poll fast while a run is queued/running; stop once it reaches a final state. */
 const ACTIVE_POLL_MS = 1500
 
+export interface RunFilters {
+  status?: string
+  verdict?: string
+  agent_name?: string
+}
+
 export const runKeys = {
   all: ['runs'] as const,
-  list: (status?: string) => ['runs', 'list', status ?? 'all'] as const,
+  list: (filters: RunFilters) => ['runs', 'list', filters] as const,
   detail: (id: string) => ['runs', 'detail', id] as const,
   trace: (id: string) => ['runs', 'trace', id] as const,
 }
@@ -25,12 +31,12 @@ export const runKeys = {
 export const isActive = (status: RunStatus | undefined) =>
   status !== undefined && ACTIVE_STATUSES.includes(status)
 
-export function useRuns(status?: string) {
+export function useRuns(filters: RunFilters) {
   return useInfiniteQuery({
-    queryKey: runKeys.list(status),
+    queryKey: runKeys.list(filters),
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) =>
-      (await api.get<RunPage>('/runs', { params: { status, limit: 25, cursor: pageParam ?? undefined } })).data,
+      (await api.get<RunPage>('/runs', { params: { ...filters, limit: 25, cursor: pageParam ?? undefined } })).data,
     getNextPageParam: (last) => last.next_cursor,
     // Refresh while anything on the first page is still in flight.
     refetchInterval: (query) =>

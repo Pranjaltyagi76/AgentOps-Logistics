@@ -3,13 +3,13 @@ import { CheckCircle2, CircleSlash, ShieldX, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
-import type { Verdict } from './types'
+import { VERDICT_LABELS, type Verdict } from './types'
 
-const STYLE: Record<Verdict, { label: string; className: string; icon: typeof CheckCircle2 }> = {
-  PASS: { label: 'Pass', className: 'bg-emerald-600 text-white', icon: CheckCircle2 },
-  FAIL: { label: 'Fail', className: 'bg-amber-500 text-white', icon: XCircle },
-  FAILED_POLICY: { label: 'Failed policy', className: 'bg-rose-600 text-white', icon: ShieldX },
-  ERROR: { label: 'Not scored', className: 'bg-slate-500 text-white', icon: CircleSlash },
+const STYLE: Record<Verdict, { className: string; icon: typeof CheckCircle2 }> = {
+  PASS: { className: 'bg-emerald-600 text-white', icon: CheckCircle2 },
+  FAIL: { className: 'bg-amber-500 text-white', icon: XCircle },
+  FAILED_POLICY: { className: 'bg-rose-600 text-white', icon: ShieldX },
+  ERROR: { className: 'bg-slate-500 text-white', icon: CircleSlash },
 }
 
 export function VerdictBadge({ verdict }: { verdict: string | null }) {
@@ -18,7 +18,7 @@ export function VerdictBadge({ verdict }: { verdict: string | null }) {
   const Icon = style.icon
   return (
     <Badge className={cn('border-transparent', style.className)} title={verdict}>
-      <Icon aria-hidden /> {style.label}
+      <Icon aria-hidden /> {VERDICT_LABELS[verdict as Verdict] ?? VERDICT_LABELS.ERROR}
     </Badge>
   )
 }

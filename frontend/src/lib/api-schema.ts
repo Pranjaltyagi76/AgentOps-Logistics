@@ -912,6 +912,8 @@ export interface components {
             failure_types: components["schemas"]["FailureTypeOut"][];
             /** Include Demo */
             include_demo: boolean;
+            /** Include Visitors */
+            include_visitors: boolean;
             /** Kpis */
             kpis: components["schemas"]["KpiOut"][];
             /** Queries */
@@ -924,6 +926,8 @@ export interface components {
             recent_suite_runs: components["schemas"]["RecentSuiteRunOut"][];
             /** Version */
             version: string;
+            /** Visitor Runs */
+            visitor_runs: number;
         };
         /**
          * Difficulty
@@ -2403,6 +2407,7 @@ export interface operations {
         parameters: {
             query?: {
                 include_demo?: boolean;
+                include_visitors?: boolean;
             };
             header?: never;
             path?: never;
@@ -2522,6 +2527,7 @@ export interface operations {
                 status?: string | null;
                 scenario_key?: string | null;
                 agent_name?: string | null;
+                verdict?: string | null;
                 limit?: number;
                 cursor?: string | null;
             };
