@@ -49,9 +49,14 @@ flowchart LR
   trace step behind it.
 - **Failure reports**: failure type, severity, likely stage and a debugging direction, all citing trace steps;
   an optional LLM judge gives an advisory second opinion that never changes the score.
-- **Benchmarks and regressions**: run a suite with one agent version, compare it with another: newly
-  failed, fixed, still failing, safety regressions, metric deltas.
-- **Dashboard and reports**: every KPI is one documented SQL query over stored runs; JSON and CSV exports.
+- **Evaluations and benchmarks**: run a suite with one agent version and see every scenario's result; each
+  suite ranks the agent versions side by side, by category.
+- **Regression detection**: the newest run of each agent is checked against its previous version, the best
+  version and its own earlier run: newly failed, fixed, safety regressions, metric deltas.
+- **Failure analysis**: every finding across all runs, filtered by type, severity, stage, agent or scenario,
+  each with a suggested fix and a link to the trace step.
+- **Overview and reports**: trends per day or week; every KPI is one documented SQL query over stored runs;
+  JSON and CSV exports and a printable report.
 
 ## How a run is scored
 
@@ -97,15 +102,17 @@ flowchart LR
 
 - **Backend**: FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic, LangGraph; runs execute in a background
   executor with a watchdog, an LLM lane and a daily cap; everything is persisted so metrics can be recomputed.
-- **Frontend**: React + Vite + TypeScript, Tailwind + shadcn/ui, TanStack Query; usable from 375 px wide.
+- **Frontend**: React + Vite + TypeScript, Tailwind + shadcn/ui, TanStack Query; dark by default with a light
+  theme, hand-written SVG charts, usable from 375 px wide.
 - **Security**: owner / demo-viewer roles (JWT), hidden answer keys never sent to viewers, CORS allowlist,
   login rate limit keyed on the client IP the edge proxy reports, request size limits, no secrets in the
   frontend bundle (checked by the smoke test).
 
 Measured on the live deployment (details: [performance_review.md](context/performance_review.md)): API calls
 p95 106–142 ms end to end from India to Singapore (most of it the network round trip: `/health` alone is 97 ms), rule-based run
-314 ms median, 31-run suite 0.84 s mean per run, initial JavaScript 215 KB gzipped, Lighthouse 100 /
-100 / 100 (performance, accessibility, best practices).
+314 ms median, 31-run suite 0.84 s mean per run, Lighthouse 100 / 100 / 100 (performance,
+accessibility, best practices). These were measured on 2026-11-18, before the interface redesign. Initial
+JavaScript is now 268 KB gzipped (budget 300 KB).
 
 ## Tech stack
 
@@ -116,7 +123,7 @@ p95 106–142 ms end to end from India to Singapore (most of it the network roun
 | Database | PostgreSQL 16 with pgvector |
 | LLM | Google Gemini Flash (server-side key); embeddings `gemini-embedding-001` |
 | Tooling | uv (locked Python deps), npm, ruff, oxlint, openapi-typescript |
-| Testing / CI | pytest (400 tests + 2 opt-in Gemini tests), Vitest + Testing Library (33), GitHub Actions: backend, frontend, and a Docker job that boots the image, smoke-tests it and restarts it |
+| Testing / CI | pytest (423 tests + 2 opt-in Gemini tests), Vitest + Testing Library (104), GitHub Actions: backend, frontend, and a Docker job that boots the image, smoke-tests it and restarts it |
 | Hosting (free tiers) | Vercel (frontend), Render (backend, Docker), Neon (Postgres) |
 
 ## Getting started (local)
@@ -152,7 +159,8 @@ Deployment: [context/deployment.md](context/deployment.md) (Blueprint `render.ya
 
 ```text
 backend/        FastAPI app, agents, tools, evaluator, migrations, tests, Dockerfile, start.sh
-frontend/       React app (features/: scenarios, agents, runs, benchmarks, dashboard, reports, settings)
+frontend/       React app (features/: dashboard, runs, failures, evaluations, scenarios, benchmarks,
+                regressions, reports, agents, settings, status)
 data/           scenarios/ (31), sops/ (12 + catalog), agents/ (3 configs), suites/ (3), calibration/
 scripts/        seed_db, seed_demo, create_owner, validate_scenarios, run_agent, evaluate_runs,
                 embed_sops, perf_probe, smoke_test, export_openapi, judge_calibration, start_db.ps1
@@ -169,7 +177,7 @@ render.yaml     Render Blueprint for the backend
 | [context/system_design.md](context/system_design.md) | Design decisions, run lifecycle, failure handling, security model |
 | [context/architecture.md](context/architecture.md) | Modules, interfaces, data model, API, trace schema, retrieval |
 | [context/benchmark.md](context/benchmark.md) | Taxonomy, evidence IDs, scoring, gates, metrics, results log, limitations |
-| [context/phasewise_roadmap.md](context/phasewise_roadmap.md) | Phases 0–12 with acceptance criteria and what was actually done |
+| [context/phasewise_roadmap.md](context/phasewise_roadmap.md) | Phases 0–13 with acceptance criteria and what was actually done |
 | [context/performance_review.md](context/performance_review.md) | Budgets, how to measure, measured reviews |
 | [context/deployment.md](context/deployment.md) | Local setup, environment variables, the live deployment, checklist |
 
