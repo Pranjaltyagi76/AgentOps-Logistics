@@ -31,14 +31,17 @@ export function useSaveSuite(id?: string) {
   })
 }
 
-export function useSuiteRuns(params: { suiteId?: string; status?: string } = {}) {
+export function useSuiteRuns(params: { suiteId?: string; status?: string; limit?: number } = {}) {
   return useQuery({
-    queryKey: ['suite-runs', params.suiteId ?? 'all', params.status ?? 'all'],
+    queryKey: ['suite-runs', params.suiteId ?? 'all', params.status ?? 'all', params.limit ?? 'default'],
     queryFn: async () =>
-      (await api.get<SuiteRun[]>('/suite-runs', { params: { suite_id: params.suiteId, status: params.status } })).data,
+      (await api.get<SuiteRun[]>('/suite-runs', { params: { suite_id: params.suiteId, status: params.status, limit: params.limit } })).data,
     refetchInterval: (query) => (query.state.data?.some((r) => isActive(r.status)) ? POLL_MS : false),
   })
 }
+
+/** Completed runs of one suite, to rank agent versions. 100 is the API's limit. */
+export const useBenchmarkRuns = (suiteId: string) => useSuiteRuns({ suiteId, status: 'completed', limit: 100 })
 
 const suiteRunDetail = (id: string) =>
   queryOptions({

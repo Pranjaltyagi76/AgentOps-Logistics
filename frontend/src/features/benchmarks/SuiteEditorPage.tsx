@@ -54,7 +54,7 @@ function SuiteForm({ mode, initial }: { mode: 'create' | 'edit'; initial?: Suite
         ...(byTag ? { tag, scenario_keys: null } : { scenario_keys: keys, tag: null }),
       })
       toast.success(`Saved suite ${suite.name}`)
-      navigate('/suites', { state: { saved: suite.id } })
+      navigate(`/suites/${suite.id}`)
     } catch (err) {
       setError(toApiError(err).message)
     }
@@ -67,8 +67,8 @@ function SuiteForm({ mode, initial }: { mode: 'create' | 'edit'; initial?: Suite
 
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="mx-auto flex max-w-3xl flex-col gap-6">
-      <Link to="/suites" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden /> Benchmarks
+      <Link to={initial ? `/suites/${initial.id}` : '/suites'} className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> {initial ? initial.title : 'Benchmarks'}
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">{mode === 'create' ? 'New suite' : `Edit ${name}`}</h1>
       <Card>

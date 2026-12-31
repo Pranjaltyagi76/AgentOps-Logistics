@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 
 import { AgentDetailPage } from '@/features/agents/AgentDetailPage'
 import { AgentListPage } from '@/features/agents/AgentListPage'
+import { BenchmarkPage } from '@/features/benchmarks/BenchmarkPage'
 import { ComparePage } from '@/features/benchmarks/ComparePage'
 import { SuiteEditorPage } from '@/features/benchmarks/SuiteEditorPage'
 import { SuiteListPage } from '@/features/benchmarks/SuiteListPage'
@@ -58,6 +59,7 @@ export const routes = [
       { path: 'failures', element: <FailuresPage /> },
       { path: 'evaluations', element: <EvaluationsPage /> },
       { path: 'suites', element: <SuiteListPage /> },
+      { path: 'suites/:id', element: <BenchmarkPage /> },
       { path: 'suites/new', element: <RequireOwner><SuiteEditorPage mode="create" /></RequireOwner> },
       { path: 'suites/:id/edit', element: <RequireOwner><SuiteEditorPage mode="edit" /></RequireOwner> },
       { path: 'suite-runs/:id', element: <SuiteRunPage /> },

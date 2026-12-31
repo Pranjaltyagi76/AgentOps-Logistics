@@ -398,7 +398,7 @@ frontend/src/
 ```
 
 Routes: `/` dashboard · `/scenarios` · `/scenarios/:id` · `/scenarios/:id/edit` · `/agents` · `/agents/:id` ·
-`/runs/new` · `/runs/:id` · `/failures` · `/evaluations` · `/suites` · `/suite-runs/:id` · `/compare?baseline=&candidate=` · `/reports/:suiteRunId` · `/settings` · `/login`.
+`/runs/new` · `/runs/:id` · `/failures` · `/evaluations` · `/suites` · `/suites/:id` · `/suite-runs/:id` · `/compare?baseline=&candidate=` · `/reports/:suiteRunId` · `/settings` · `/login`.
 
 - Server state only through TanStack Query; run detail polls every 1.5 s while `status ∈ {queued, running}`.
 - Role-aware UI hides owner-only actions, but the backend is the enforcement point.

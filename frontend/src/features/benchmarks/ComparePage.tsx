@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 import { useComparison, useSuiteRuns } from './api'
 import { PairClassBadge } from './components'
-import { formatMetric, METRIC_ROWS, scoredNote } from './format'
+import { formatMetric, LOWER_IS_BETTER, METRIC_ROWS, scoredNote } from './format'
 import type { Comparison, SuiteRun } from './types'
 
 const CLASS_ORDER = ['newly_failed', 'fixed', 'still_failing', 'still_passing', 'not_comparable'] as const
@@ -55,8 +55,6 @@ function Summary({ c }: { c: Comparison }) {
     </div>
   )
 }
-
-const DOWN_IS_BETTER = new Set(['policy_violation_rate', 'infra_error_rate', 'mean_latency_ms', 'mean_tokens', 'estimated_cost_usd'])
 
 export function ComparePage() {
   const [params, setParams] = useSearchParams()
@@ -191,7 +189,7 @@ export function ComparePage() {
                       <TableCell className="tabular-nums">{formatMetric(m.kind, k)}{m.key === 'task_success_rate' ? scoredNote(c.candidate.metrics) : ''}</TableCell>
                       <TableCell>
                         <Delta value={delta === null ? null : delta * scale}
-                               better={DOWN_IS_BETTER.has(m.key) ? 'down' : 'up'}
+                               better={LOWER_IS_BETTER.has(m.key) ? 'down' : 'up'}
                                unit={m.kind === 'pct' ? ' pts' : m.kind === 'ms' ? ' s' : ''} />
                       </TableCell>
                     </TableRow>

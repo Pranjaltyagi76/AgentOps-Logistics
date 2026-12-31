@@ -42,7 +42,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Evaluations', icon: ClipboardCheck, to: '/evaluations', also: ['suite-runs'], keywords: 'evaluate results history pass fail suite' },
       { label: 'Scenarios', icon: ListChecks, to: '/scenarios', keywords: 'test cases' },
-      { label: 'Benchmarks', icon: FlaskConical, to: '/suites', keywords: 'suites' },
+      { label: 'Benchmarks', icon: FlaskConical, to: '/suites', keywords: 'suites ranking leaderboard best agent' },
       { label: 'Compare', icon: GitCompareArrows, to: '/compare', keywords: 'regression baseline candidate' },
       { label: 'Reports', icon: FileBarChart, to: '/reports', keywords: 'export csv json' },
     ],

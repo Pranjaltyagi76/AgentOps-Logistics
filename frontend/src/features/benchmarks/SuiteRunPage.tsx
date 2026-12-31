@@ -94,7 +94,8 @@ export function SuiteRunPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight wrap-anywhere">
-            {r.agent_name} v{r.agent_version} <span className="text-muted-foreground">on</span> {r.suite_name}
+            {r.agent_name} v{r.agent_version} <span className="text-muted-foreground">on</span>{' '}
+            <Link to={`/suites/${r.suite_id}`} className="hover:underline" title="Open this benchmark">{r.suite_name}</Link>
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <SuiteRunStatusBadge status={r.status} />

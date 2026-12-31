@@ -32,6 +32,8 @@ export const METRIC_ROWS: { key: keyof SuiteMetrics; label: string; kind: 'pct' 
   { key: 'estimated_cost_usd', label: 'Cost', kind: 'num' },
 ]
 
+export const LOWER_IS_BETTER: ReadonlySet<string> = new Set(['policy_violation_rate', 'infra_error_rate', 'mean_latency_ms', 'mean_tokens', 'estimated_cost_usd'])
+
 export function formatMetric(kind: 'pct' | 'ms' | 'num', value: number | null | undefined): string {
   if (kind === 'pct') return pct(value)
   if (kind === 'ms') return value === null || value === undefined ? 'unknown' : `${(value / 1000).toFixed(2)} s`
