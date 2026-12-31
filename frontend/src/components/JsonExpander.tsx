@@ -9,7 +9,7 @@ export function JsonExpander({ value, label = 'Raw JSON' }: { value: unknown; la
         <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
         {label}
       </summary>
-      <pre className="mt-1 max-h-80 overflow-auto rounded-md border bg-muted/40 p-3 whitespace-pre-wrap break-all">
+      <pre className="mt-1 max-h-80 overflow-auto rounded-md border bg-background p-3 font-mono leading-relaxed whitespace-pre-wrap break-all">
         {JSON.stringify(value, null, 2)}
       </pre>
     </details>

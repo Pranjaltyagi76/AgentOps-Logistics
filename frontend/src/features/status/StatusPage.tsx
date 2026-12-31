@@ -20,7 +20,7 @@ function StateBadge({ state }: { state: CheckState }) {
       )
     case 'ok':
       return (
-        <Badge className="bg-emerald-600 text-white">
+        <Badge variant="success">
           <CheckCircle2 aria-hidden /> OK
         </Badge>
       )

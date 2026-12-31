@@ -218,6 +218,7 @@ function EditorForm(props: {
 
       <div className="overflow-hidden rounded-lg border">
         <CodeMirror
+          theme="dark"
           value={text}
           onChange={setText}
           extensions={[json()]}

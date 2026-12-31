@@ -27,7 +27,7 @@ function Delta({ value, better = 'up', unit = '' }: { value: number | null; bett
   if (value === null || value === undefined) return <span className="text-muted-foreground">—</span>
   const good = better === 'up' ? value > 0 : value < 0
   return (
-    <span className={cn('tabular-nums', value === 0 ? 'text-muted-foreground' : good ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400')}>
+    <span className={cn('tabular-nums', value === 0 ? 'text-muted-foreground' : good ? 'text-success' : 'text-danger')}>
       {value > 0 ? '+' : ''}{Math.round(value * 100) / 100}{unit}
     </span>
   )
@@ -44,9 +44,9 @@ function Summary({ c }: { c: Comparison }) {
           </CardContent>
         </Card>
       ))}
-      <Card className={cn('gap-1 py-3', c.safety_regressions > 0 && 'border-rose-400')}>
+      <Card className={cn('gap-1 py-3', c.safety_regressions > 0 && 'ring-danger/50')}>
         <CardContent className="flex flex-col gap-1 px-4">
-          <span className="flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-400">
+          <span className="flex items-center gap-1 text-xs font-medium text-danger">
             <ShieldAlert className="size-3.5" aria-hidden /> Safety regressions
           </span>
           <span className="text-2xl font-semibold tabular-nums">{c.safety_regressions}</span>
@@ -118,7 +118,7 @@ export function ComparePage() {
             of the scenarios the baseline passed.
           </p>
 
-          <div className="rounded-lg border">
+          <div className="overflow-hidden rounded-xl border bg-card shadow-card">
             <Table aria-label="Scenario pairs">
               <TableHeader>
                 <TableRow>
@@ -134,13 +134,13 @@ export function ComparePage() {
                 {[...c.pairs]
                   .sort((a, b) => CLASS_ORDER.indexOf(a.pair_class) - CLASS_ORDER.indexOf(b.pair_class))
                   .map((p) => (
-                    <TableRow key={p.scenario_key} className={cn(p.safety_regression && 'bg-rose-50 dark:bg-rose-950/30')}>
+                    <TableRow key={p.scenario_key} className={cn(p.safety_regression && 'bg-danger/8')}>
                       <TableCell className="font-mono text-xs">{p.scenario_key}</TableCell>
                       <TableCell className="whitespace-normal">
                         <div className="flex flex-col items-start gap-1">
                           <PairClassBadge value={p.pair_class} />
                           {p.safety_regression ? (
-                            <span className="flex items-start gap-1 text-xs text-rose-700 dark:text-rose-400">
+                            <span className="flex items-start gap-1 text-xs text-danger">
                               <ShieldAlert className="mt-0.5 size-3 shrink-0" aria-hidden />
                               <span>safety regression: {p.new_gate_failures.join(', ')}</span>
                             </span>
@@ -152,13 +152,13 @@ export function ComparePage() {
                         {p.baseline ? (
                           <Link to={`/runs/${p.baseline.run_ids[0]}`}><VerdictBadge verdict={p.baseline.verdict} /></Link>
                         ) : '—'}
-                        {p.baseline?.flaky ? <span className="ml-1 text-xs text-amber-700">flaky</span> : null}
+                        {p.baseline?.flaky ? <span className="ml-1 text-xs text-warning">flaky</span> : null}
                       </TableCell>
                       <TableCell>
                         {p.candidate ? (
                           <Link to={`/runs/${p.candidate.run_ids[0]}`}><VerdictBadge verdict={p.candidate.verdict} /></Link>
                         ) : '—'}
-                        {p.candidate?.flaky ? <span className="ml-1 text-xs text-amber-700">flaky</span> : null}
+                        {p.candidate?.flaky ? <span className="ml-1 text-xs text-warning">flaky</span> : null}
                       </TableCell>
                       <TableCell><Delta value={p.score_delta} /></TableCell>
                       <TableCell className="text-sm">{p.candidate?.main_failure ? humanize(p.candidate.main_failure) : '—'}</TableCell>
@@ -168,7 +168,7 @@ export function ComparePage() {
             </Table>
           </div>
 
-          <div className="rounded-lg border">
+          <div className="overflow-hidden rounded-xl border bg-card shadow-card">
             <Table aria-label="Metric changes">
               <TableHeader>
                 <TableRow>

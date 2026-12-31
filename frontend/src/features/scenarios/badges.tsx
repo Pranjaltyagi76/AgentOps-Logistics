@@ -1,13 +1,12 @@
 import { Lock } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { humanize } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
-const DIFFICULTY_STYLE: Record<string, string> = {
-  easy: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  medium: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  hard: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
+const DIFFICULTY_TONE: Record<string, BadgeTone> = {
+  easy: 'success',
+  medium: 'warning',
+  hard: 'serious',
 }
 
 export function CategoryBadge({ category }: { category: string }) {
@@ -16,7 +15,7 @@ export function CategoryBadge({ category }: { category: string }) {
 
 export function DifficultyBadge({ difficulty }: { difficulty: string }) {
   return (
-    <Badge className={cn('border-transparent', DIFFICULTY_STYLE[difficulty])}>
+    <Badge variant={DIFFICULTY_TONE[difficulty] ?? 'neutral'}>
       {humanize(difficulty)}
     </Badge>
   )

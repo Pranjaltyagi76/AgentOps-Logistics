@@ -49,13 +49,13 @@ function AssertionRow({ a, owner }: { a: EvaluationAssertion; owner: boolean }) 
       <Icon
         className={cn(
           'mt-0.5 size-4 shrink-0',
-          a.passed === null ? 'text-muted-foreground' : a.passed ? 'text-emerald-600' : 'text-rose-600',
+          a.passed === null ? 'text-muted-foreground' : a.passed ? 'text-success' : 'text-danger',
         )}
         aria-label={a.passed === null ? 'not applicable' : a.passed ? 'passed' : 'failed'}
       />
       <div className="min-w-0">
         <span className={cn(a.passed === false && 'font-medium')}>{a.summary}</span>
-        {a.gate ? <Badge variant="outline" className="ml-1.5 border-rose-300 text-rose-700 dark:text-rose-300">gate</Badge> : null}
+        {a.gate ? <Badge variant="danger" className="ml-1.5">gate</Badge> : null}
         {!a.weighted ? <span className="ml-1.5 text-xs text-muted-foreground">(not scored)</span> : null}
         <TraceRefs refs={a.cites} />
         <p className="font-mono text-xs text-muted-foreground">{a.id}</p>
@@ -121,7 +121,7 @@ export function EvaluationPanel({ evaluation, owner }: { evaluation: Evaluation;
                   </span>
                   <div className="h-2 overflow-hidden rounded-full bg-muted" role="presentation">
                     <div
-                      className={cn('h-full rounded-full', pct >= 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-rose-500')}
+                      className={cn('h-full rounded-full', pct >= 100 ? 'bg-success' : pct > 0 ? 'bg-warning' : 'bg-danger')}
                       style={{ width: c.enabled ? `${pct}%` : '0%' }}
                     />
                   </div>

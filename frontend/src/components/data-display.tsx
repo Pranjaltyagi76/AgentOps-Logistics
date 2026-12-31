@@ -13,7 +13,7 @@ export function DemoBadge({ className }: { className?: string }) {
 }
 
 /**
- * One row of a meter list: a horizontal bar (one hue, validated light #2a78d6 / dark #3987e5)
+ * One row of a meter list: a horizontal bar (one hue, the first chart colour)
  * on a lighter track of the same hue, 8px thick, square at the baseline with a 4px rounded
  * data end, and its figure printed beside it in text ink. `value` is a fraction of `max`.
  */
@@ -21,13 +21,13 @@ export function MeterBar({ value, max = 1, label }: { value: number | null; max?
   const pct = value === null || max <= 0 ? 0 : Math.max(0, Math.min(1, value / max)) * 100
   return (
     <div
-      className="h-2 w-full overflow-hidden rounded-r-[4px] bg-[#2a78d6]/15 dark:bg-[#3987e5]/20"
+      className="h-2 w-full overflow-hidden rounded-r-[4px] bg-chart-1/18"
       role="img"
       aria-label={label}
       title={label}
     >
       {value === null ? null : (
-        <div className="h-full rounded-r-[4px] bg-[#2a78d6] dark:bg-[#3987e5]" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-r-[4px] bg-chart-1" style={{ width: `${pct}%` }} />
       )}
     </div>
   )

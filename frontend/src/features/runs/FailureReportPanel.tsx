@@ -1,6 +1,6 @@
 import { CheckCircle2, Lightbulb, Stethoscope } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { humanize } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -8,11 +8,11 @@ import { cn } from '@/lib/utils'
 import { TraceRefs } from './EvaluationPanel'
 import type { FailureItem, FailureReport, Severity } from './types'
 
-const SEVERITY_STYLE: Record<Severity, string> = {
-  critical: 'border-transparent bg-rose-600 text-white',
-  high: 'border-transparent bg-orange-500 text-white',
-  medium: 'border-amber-300 text-amber-800 dark:text-amber-300',
-  low: 'text-muted-foreground',
+const SEVERITY_TONE: Record<Severity, BadgeTone> = {
+  critical: 'critical',
+  high: 'serious',
+  medium: 'warning',
+  low: 'neutral',
 }
 
 function Item({ item, owner }: { item: FailureItem; owner: boolean }) {
@@ -22,7 +22,7 @@ function Item({ item, owner }: { item: FailureItem; owner: boolean }) {
       aria-label={`${item.severity} ${humanize(item.failure_type)}`}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Badge variant="outline" className={SEVERITY_STYLE[item.severity]}>{item.severity}</Badge>
+        <Badge variant={SEVERITY_TONE[item.severity]}>{item.severity}</Badge>
         <span className="font-medium">{humanize(item.failure_type)}</span>
         <span className="text-xs text-muted-foreground">stage: {humanize(item.likely_stage)}</span>
         {item.primary ? <Badge variant="secondary">main finding</Badge> : null}
@@ -58,7 +58,7 @@ export function FailureReportPanel({ report, owner }: { report: FailureReport; o
       <CardContent className="flex flex-col gap-3">
         {report.status === 'no_failures' ? (
           <p className="flex items-center gap-2 text-sm">
-            <CheckCircle2 className="size-4 text-emerald-600" aria-hidden /> No failures found.
+            <CheckCircle2 className="size-4 text-success" aria-hidden /> No failures found.
           </p>
         ) : report.status === 'not_diagnosed' ? (
           <p className="text-sm text-muted-foreground">

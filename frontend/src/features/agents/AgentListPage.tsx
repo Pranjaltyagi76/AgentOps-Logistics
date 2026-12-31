@@ -57,7 +57,7 @@ export function AgentListPage() {
           <AlertDescription>{toApiError(agents.error).message}</AlertDescription>
         </Alert>
       ) : (
-        <div className="rounded-lg border">
+        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

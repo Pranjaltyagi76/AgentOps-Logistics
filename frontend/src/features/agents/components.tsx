@@ -29,7 +29,7 @@ export function ProviderStatusCards({ providers }: { providers: ProviderStatus[]
             <CardTitle className="flex items-center justify-between gap-2 text-sm">
               {p.label}
               {p.available ? (
-                <Badge className="bg-emerald-600 text-white">
+                <Badge variant="success">
                   <CheckCircle2 aria-hidden /> Available
                 </Badge>
               ) : (

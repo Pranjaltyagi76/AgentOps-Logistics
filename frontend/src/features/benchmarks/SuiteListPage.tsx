@@ -166,7 +166,7 @@ export function SuiteListPage() {
         {runs.isError ? (
           <Alert variant="destructive"><AlertDescription>{toApiError(runs.error).message}</AlertDescription></Alert>
         ) : null}
-        <div className="rounded-lg border">
+        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
           <Table>
             <TableHeader>
               <TableRow>

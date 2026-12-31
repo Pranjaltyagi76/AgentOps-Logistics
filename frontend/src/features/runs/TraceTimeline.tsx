@@ -35,11 +35,11 @@ const META: Record<string, { label: string; icon: LucideIcon; tone: Tone }> = {
 }
 
 const TONE: Record<Tone, string> = {
-  neutral: 'border-border',
-  tool: 'border-sky-300 dark:border-sky-800',
-  warn: 'border-amber-400 dark:border-amber-700',
-  danger: 'border-rose-400 dark:border-rose-700',
-  success: 'border-emerald-400 dark:border-emerald-700',
+  neutral: 'border-l-input',
+  tool: 'border-l-info',
+  warn: 'border-l-warning',
+  danger: 'border-l-danger',
+  success: 'border-l-success',
 }
 
 type Obj = Record<string, unknown>
@@ -198,7 +198,7 @@ export function TraceTimeline({ events }: { events: TraceEvent[] }) {
             key={event.seq}
             id={`te-${event.seq}`}
             className={cn(
-              'scroll-mt-20 rounded-lg border border-l-4 bg-card p-3 target:ring-2 target:ring-primary',
+              'scroll-mt-20 rounded-lg border border-l-4 bg-card p-3 target:ring-2 target:ring-ring',
               TONE[meta.tone],
             )}
           >

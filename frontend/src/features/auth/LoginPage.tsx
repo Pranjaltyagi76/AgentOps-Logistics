@@ -44,7 +44,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-muted/40">
+    <div className="flex min-h-svh flex-col app-canvas">
       <BackendWakingBanner />
       <div className="flex flex-1 items-center justify-center p-6">
         <Card className="w-full max-w-sm">

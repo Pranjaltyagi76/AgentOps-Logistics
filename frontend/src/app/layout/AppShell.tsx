@@ -143,7 +143,7 @@ function MobileMenu() {
             type="button"
             aria-label="Close menu"
             tabIndex={-1}
-            className="absolute inset-0 bg-black/40"
+            className="absolute inset-0 bg-black/60"
             onClick={() => setOpen(false)}
           />
           <div
@@ -171,7 +171,7 @@ function MobileMenu() {
 
 export function AppShell() {
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground md:flex-row">
+    <div className="flex min-h-svh flex-col app-canvas text-foreground md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground md:flex">
         <div className="px-5 py-5">
           <Brand />

@@ -47,7 +47,7 @@ export function ReportsPage() {
       {runs.isPending ? <Skeleton className="h-40 w-full" /> : null}
       {runs.isError ? <Alert variant="destructive"><AlertDescription>{toApiError(runs.error).message}</AlertDescription></Alert> : null}
       {runs.data ? (
-        <div className="rounded-lg border">
+        <div className="overflow-hidden rounded-xl border bg-card shadow-card">
           <Table aria-label="Benchmark runs">
             <TableHeader>
               <TableRow>
@@ -133,7 +133,7 @@ export function BenchmarkReportPage() {
         </CardContent>
       </Card>
 
-      <div className="rounded-lg border">
+      <div className="overflow-hidden rounded-xl border bg-card shadow-card">
         <Table aria-label="Scenario results">
           <TableHeader>
             <TableRow>

@@ -80,7 +80,7 @@ export function SuiteRunPage() {
           <span className="tabular-nums text-muted-foreground">{pctDone}%</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full rounded-full bg-sky-600 transition-all" style={{ width: `${pctDone}%` }} />
+          <div className="h-full rounded-full bg-chart-1 transition-all" style={{ width: `${pctDone}%` }} />
         </div>
       </div>
 
@@ -93,7 +93,7 @@ export function SuiteRunPage() {
         <Alert><AlertDescription>Flaky (verdict changed across repeats): <span className="font-mono">{r.flaky.join(', ')}</span></AlertDescription></Alert>
       ) : null}
 
-      <div className="rounded-lg border">
+      <div className="overflow-hidden rounded-xl border bg-card shadow-card">
         <Table aria-label="Suite results">
           <TableHeader>
             <TableRow>
