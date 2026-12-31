@@ -23,6 +23,7 @@ const PAGE_SIZE = 25
 export const scenarioKeys = {
   all: ['scenarios'] as const,
   list: (filters: ScenarioFilters) => ['scenarios', 'list', filters] as const,
+  active: ['scenarios', 'active'] as const,
   detail: (id: string) => ['scenarios', 'detail', id] as const,
   source: (id: string) => ['scenarios', 'source', id] as const,
 }
@@ -45,6 +46,24 @@ export function useScenarioList(filters: ScenarioFilters) {
     },
     getNextPageParam: (last) => last.next_cursor,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Every active scenario, for pickers: follows the cursor so none is missing from the list. */
+export function useActiveScenarios() {
+  return useQuery({
+    queryKey: scenarioKeys.active,
+    queryFn: async () => {
+      const items: ScenarioPage['items'] = []
+      let cursor: string | null = null
+      do {
+        const params = { status: 'active', limit: 100, cursor: cursor ?? undefined }
+        const page: ScenarioPage = (await api.get<ScenarioPage>('/scenarios', { params })).data
+        items.push(...page.items)
+        cursor = page.next_cursor
+      } while (cursor)
+      return items
+    },
   })
 }
 

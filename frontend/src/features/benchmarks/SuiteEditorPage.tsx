@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
-import { useScenarioList } from '@/features/scenarios/api'
+import { useActiveScenarios } from '@/features/scenarios/api'
 import { toApiError } from '@/lib/api'
 
 import { useSaveSuite, useSuite } from './api'
@@ -29,7 +29,7 @@ export function SuiteEditorPage({ mode }: { mode: 'create' | 'edit' }) {
 
 function SuiteForm({ mode, initial }: { mode: 'create' | 'edit'; initial?: Suite }) {
   const navigate = useNavigate()
-  const scenarios = useScenarioList({ status: 'active' })
+  const scenarios = useActiveScenarios()
   const save = useSaveSuite(initial?.id)
   const [name, setName] = useState(initial?.name ?? '')
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -39,7 +39,7 @@ function SuiteForm({ mode, initial }: { mode: 'create' | 'edit'; initial?: Suite
   const [keys, setKeys] = useState<string[]>(initial?.scenario_keys ?? [])
   const [error, setError] = useState<string | null>(null)
 
-  const rows = scenarios.data?.pages.flatMap((p) => p.items) ?? []
+  const rows = scenarios.data ?? []
   const tags = [...new Set(rows.flatMap((r) => r.tags))].sort()
 
   async function onSubmit(event: FormEvent) {

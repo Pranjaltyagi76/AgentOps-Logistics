@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAgents, useProviders } from '@/features/agents/api'
 import type { ProviderStatus } from '@/features/agents/types'
-import { useScenarioList } from '@/features/scenarios/api'
+import { useActiveScenarios } from '@/features/scenarios/api'
 import { toApiError } from '@/lib/api'
 
 import { useLaunchRun } from './api'
@@ -22,7 +22,7 @@ export function RunLauncherPage() {
   const [params] = useSearchParams()
   const agents = useAgents()
   const providers = useProviders()
-  const scenarios = useScenarioList({ status: 'active' })
+  const scenarios = useActiveScenarios()
   const launch = useLaunchRun()
   const [scenarioId, setScenarioId] = useState(params.get('scenario') ?? '')
   const [agentId, setAgentId] = useState(params.get('agent') ?? '')
@@ -41,7 +41,7 @@ export function RunLauncherPage() {
   }
   const selectedAgent = agents.data?.find((a) => a.id === agentId)
   const selectedLlm = selectedAgent && selectedAgent.provider !== 'rule_based' ? status.get(selectedAgent.provider) : undefined
-  const scenarioRows = scenarios.data?.pages.flatMap((p) => p.items) ?? []
+  const scenarioRows = scenarios.data ?? []
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -75,7 +75,7 @@ export function RunLauncherPage() {
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="agent">Agent</Label>
             <Select value={agentId} onValueChange={setAgentId}>
-              <SelectTrigger id="agent"><SelectValue placeholder="Choose an agent" /></SelectTrigger>
+              <SelectTrigger id="agent" className="w-full"><SelectValue placeholder="Choose an agent" /></SelectTrigger>
               <SelectContent>
                 {(agents.data ?? []).map((agent) => {
                   const blocked = blockedReason(agent.provider)
@@ -92,7 +92,7 @@ export function RunLauncherPage() {
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="scenario">Scenario</Label>
             <Select value={scenarioId} onValueChange={setScenarioId}>
-              <SelectTrigger id="scenario"><SelectValue placeholder="Choose a scenario" /></SelectTrigger>
+              <SelectTrigger id="scenario" className="w-full *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate"><SelectValue placeholder="Choose a scenario" /></SelectTrigger>
               <SelectContent>
                 {scenarioRows.map((s) => (
                   <SelectItem key={s.id} value={s.id}>

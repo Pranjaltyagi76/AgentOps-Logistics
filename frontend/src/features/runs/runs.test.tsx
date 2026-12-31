@@ -159,6 +159,21 @@ describe('run pages', () => {
     signIn(null)
   })
 
+  it('offers scenarios beyond the first page and preselects one from the link', async () => {
+    signIn('viewer')
+    const scenario = (n: number) => ({ id: `sc-${n}`, scenario_key: `case_${n}`, version: 1, title: `Title ${n}`, tags: [] })
+    vi.spyOn(api, 'get').mockImplementation(async (url: string, config?) => {
+      if (url === '/scenarios') {
+        return (config?.params as { cursor?: string } | undefined)?.cursor
+          ? { data: { items: [scenario(2)], next_cursor: null, total: 2 } }
+          : { data: { items: [scenario(1)], next_cursor: 'next', total: 2 } }
+      }
+      return { data: [] }
+    })
+    renderRoutes(routes, '/runs/new?scenario=sc-2')
+    expect(await screen.findByRole('combobox', { name: 'Scenario' })).toHaveTextContent('case_2 v1: Title 2')
+  })
+
   it('shows status, the submitted outcome and a readable trace', async () => {
     signIn('viewer')
     mockGet(base)
