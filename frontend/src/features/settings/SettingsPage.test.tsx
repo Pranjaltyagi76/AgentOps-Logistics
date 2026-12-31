@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { api } from '@/lib/api'
+import { api, ApiError } from '@/lib/api'
+import { getPreference, resetPreferences } from '@/lib/preferences'
 import { renderRoutes, signIn } from '@/test/render'
 
 import { SettingsPage, type SettingsStatus } from './SettingsPage'
@@ -22,15 +23,31 @@ describe('settings page', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     signIn(null)
+    resetPreferences()
   })
 
   it('shows provider status, limits with today usage and versions', async () => {
     signIn('owner')
     vi.spyOn(api, 'get').mockResolvedValue({ data: status })
     renderRoutes([{ path: '/settings', element: <SettingsPage /> }], '/settings')
-    expect(await screen.findByText('configured')).toBeInTheDocument()
-    expect(screen.getByText('4 (1 used today)')).toBeInTheDocument()
+    expect(await screen.findByText('Key configured')).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 used today')).toBeInTheDocument()
     expect(screen.getByText('eval-v2')).toBeInTheDocument()
-    expect(screen.getByText('off')).toBeInTheDocument()
+    expect(screen.getByText('Off')).toBeInTheDocument()
+  })
+
+  it('saves preferences in the browser, also when the server cannot be reached', async () => {
+    signIn('viewer')
+    vi.spyOn(api, 'get').mockRejectedValue(new ApiError({ code: 'x', message: 'Server broke', status: 500 }))
+    renderRoutes([{ path: '/settings', element: <SettingsPage /> }], '/settings')
+    const light = within(screen.getByRole('group', { name: 'Theme' })).getByRole('button', { name: 'Light' })
+    expect(light).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(light)
+    expect(light).toHaveAttribute('aria-pressed', 'true')
+    expect(getPreference('theme')).toBe('light')
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(light).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Public demo session')).toBeInTheDocument()
+    expect(await screen.findByText('Server broke')).toBeInTheDocument()
   })
 })

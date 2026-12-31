@@ -1,19 +1,14 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createQueryClient } from '@/app/queryClient'
 import { api } from '@/lib/api'
+import { renderRoutes } from '@/test/render'
 
 import { StatusPage } from './StatusPage'
 
 function renderPage() {
-  return render(
-    <QueryClientProvider client={createQueryClient()}>
-      <StatusPage />
-    </QueryClientProvider>,
-  )
+  return renderRoutes([{ path: '/status', element: <StatusPage /> }], '/status')
 }
 
 function rowFor(label: string) {
@@ -56,6 +51,8 @@ describe('StatusPage', () => {
     expect(await rowFor('Backend API').findByText('OK')).toBeInTheDocument()
     expect(rowFor('Database').getByText('OK')).toBeInTheDocument()
     expect(await screen.findByText('abc1234')).toBeInTheDocument()
+    expect(screen.getByText('Everything is working')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Recent checks' })).getAllByRole('listitem').length).toBeGreaterThan(0)
   })
 
   it('shows the database as unavailable when health returns 503', async () => {
@@ -86,5 +83,7 @@ describe('StatusPage', () => {
 
     expect(await rowFor('Backend API').findByText('Unreachable')).toBeInTheDocument()
     expect(rowFor('Database').getByText('Unreachable')).toBeInTheDocument()
+    expect(screen.getByText('The API is not answering')).toBeInTheDocument()
+    expect(screen.getByText('Failed')).toBeInTheDocument()
   })
 })

@@ -44,14 +44,14 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Scenarios', icon: ListChecks, to: '/scenarios', keywords: 'test cases' },
       { label: 'Benchmarks', icon: FlaskConical, to: '/suites', keywords: 'suites ranking leaderboard best agent' },
       { label: 'Regressions', icon: GitCompareArrows, to: '/compare', keywords: 'compare baseline candidate worse' },
-      { label: 'Reports', icon: FileBarChart, to: '/reports', keywords: 'export csv json' },
+      { label: 'Reports', icon: FileBarChart, to: '/reports', keywords: 'export csv json pdf print' },
     ],
   },
   {
     label: 'Manage',
     items: [
       { label: 'Agents', icon: Bot, to: '/agents', keywords: 'versions configuration' },
-      { label: 'Settings', icon: Settings, to: '/settings', keywords: 'limits gemini judge' },
+      { label: 'Settings', icon: Settings, to: '/settings', keywords: 'limits gemini judge theme dark light preferences account' },
       { label: 'System status', icon: Activity, to: '/status', keywords: 'health database api' },
     ],
   },

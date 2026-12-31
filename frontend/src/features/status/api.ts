@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useSyncExternalStore } from 'react'
 
 import { api, toApiError } from '@/lib/api'
 
@@ -15,9 +16,44 @@ export interface VersionResponse {
   environment: string
 }
 
+/** One health check as this browser saw it. `ms` is the full round trip, network included. */
+export interface HealthCheck {
+  at: number
+  ms: number
+  api: CheckState
+  db: CheckState
+}
+
+const KEEP_CHECKS = 40
+let checks: readonly HealthCheck[] = []
+const listeners = new Set<() => void>()
+
+function record(started: number, error: unknown) {
+  const states = checkStates({ isPending: false, error })
+  checks = [...checks, { at: Date.now(), ms: Math.round(performance.now() - started), ...states }].slice(-KEEP_CHECKS)
+  listeners.forEach((notify) => notify())
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => void listeners.delete(listener)
+}
+
+/** The checks made since this tab was opened, oldest first. The server keeps no history. */
+export function useHealthChecks(): readonly HealthCheck[] {
+  return useSyncExternalStore(subscribe, () => checks)
+}
+
 export async function fetchHealth(): Promise<HealthResponse> {
-  const { data } = await api.get<HealthResponse>('/health')
-  return data
+  const started = performance.now()
+  try {
+    const { data } = await api.get<HealthResponse>('/health')
+    record(started, null)
+    return data
+  } catch (error) {
+    record(started, error)
+    throw error
+  }
 }
 
 export async function fetchVersion(): Promise<VersionResponse> {
