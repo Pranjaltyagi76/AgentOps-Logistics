@@ -84,6 +84,7 @@ def test_kpis_match_hand_computed_values(
     assert versions["rule-based-v2-flawed"]["pass_rate"] == 0.2
     assert versions["rule-based-v2-flawed"]["policy_violation_rate"] == 0.6
     assert len(body["recent_runs"]) == 10 and len(body["recent_suite_runs"]) == 2
+    assert all(s["scored_runs"] == s["total_runs"] == 10 for s in body["recent_suite_runs"])
 
 
 def test_every_kpi_is_its_own_sql_query(

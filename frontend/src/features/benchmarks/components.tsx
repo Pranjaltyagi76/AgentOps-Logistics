@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { humanize } from '@/lib/format'
@@ -30,7 +31,8 @@ export function PairClassBadge({ value }: { value: PairClass }) {
 }
 
 export function MetricCards({ metrics }: { metrics: SuiteMetrics }) {
-  return (
+  const unscored = metrics.runs - metrics.evaluated
+  const grid = (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Suite metrics">
       {METRIC_ROWS.map((m) => {
         const value = metrics[m.key] as number | null
@@ -45,6 +47,18 @@ export function MetricCards({ metrics }: { metrics: SuiteMetrics }) {
           </Card>
         )
       })}
+    </div>
+  )
+  if (unscored <= 0) return grid
+  return (
+    <div className="flex flex-col gap-3">
+      <Alert>
+        <AlertDescription>
+          Only {metrics.evaluated} of {metrics.runs} runs {metrics.evaluated === 1 ? 'was' : 'were'} scored. The rates and
+          mean score below leave out the other {unscored}.
+        </AlertDescription>
+      </Alert>
+      {grid}
     </div>
   )
 }

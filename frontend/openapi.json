@@ -1206,6 +1206,17 @@
             "title": "Is Demo",
             "type": "boolean"
           },
+          "scored_runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored Runs"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -1239,7 +1250,8 @@
           "total_runs",
           "is_demo",
           "created_at",
-          "task_success_rate"
+          "task_success_rate",
+          "scored_runs"
         ],
         "title": "RecentSuiteRunOut",
         "type": "object"

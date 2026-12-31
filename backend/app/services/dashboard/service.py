@@ -167,7 +167,8 @@ RECENT_RUNS_SQL = (
 RECENT_SUITE_RUNS_SQL = (
     "SELECT s.id, s.suite_name, s.agent_name, s.agent_version, s.status, s.total_runs, "
     "s.is_demo, s.created_at, (s.summary_json->'metrics'->>'task_success_rate')::float "
-    "AS task_success_rate FROM suite_runs s "
+    "AS task_success_rate, (s.summary_json->'metrics'->>'evaluated')::int AS scored_runs "
+    "FROM suite_runs s "
     "WHERE (:include_demo OR NOT s.is_demo) ORDER BY s.created_at DESC LIMIT 5"
 )
 

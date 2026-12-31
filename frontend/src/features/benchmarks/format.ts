@@ -9,6 +9,12 @@ export function num(value: number | null | undefined, unit = ''): string {
   return `${Math.round(value * 10) / 10}${unit}`
 }
 
+/** " (1 of 4 scored)" when platform errors left runs out of the rates, else "". */
+export function scoredNote(metrics: Pick<SuiteMetrics, 'runs' | 'evaluated'> | null | undefined): string {
+  if (!metrics || metrics.evaluated >= metrics.runs) return ''
+  return ` (${metrics.evaluated} of ${metrics.runs} scored)`
+}
+
 export const METRIC_ROWS: { key: keyof SuiteMetrics; label: string; kind: 'pct' | 'ms' | 'num' }[] = [
   { key: 'task_success_rate', label: 'Task success', kind: 'pct' },
   { key: 'root_cause_accuracy', label: 'Root-cause accuracy', kind: 'pct' },

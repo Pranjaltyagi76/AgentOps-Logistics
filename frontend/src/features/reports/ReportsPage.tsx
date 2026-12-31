@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useSuiteRuns } from '@/features/benchmarks/api'
 import { MetricCards, SuiteRunStatusBadge } from '@/features/benchmarks/components'
-import { pct } from '@/features/benchmarks/format'
+import { pct, scoredNote } from '@/features/benchmarks/format'
 import type { SuiteMetrics } from '@/features/benchmarks/types'
 import { VerdictBadge } from '@/features/runs/VerdictBadge'
 import { api, toApiError } from '@/lib/api'
@@ -68,7 +68,7 @@ export function ReportsPage() {
                   </TableCell>
                   <TableCell><SuiteRunStatusBadge status={r.status} /></TableCell>
                   <TableCell className="tabular-nums">{r.total_runs}</TableCell>
-                  <TableCell className="tabular-nums">{r.metrics ? pct(r.metrics.task_success_rate) : '—'}</TableCell>
+                  <TableCell className="tabular-nums">{r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'}</TableCell>
                 </TableRow>
               ))}
               {runs.data.length === 0 ? (

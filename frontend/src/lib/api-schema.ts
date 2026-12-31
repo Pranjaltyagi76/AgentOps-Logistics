@@ -1245,6 +1245,8 @@ export interface components {
             id: string;
             /** Is Demo */
             is_demo: boolean;
+            /** Scored Runs */
+            scored_runs: number | null;
             /** Status */
             status: string;
             /** Suite Name */

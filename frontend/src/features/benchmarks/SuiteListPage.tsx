@@ -18,7 +18,7 @@ import { formatDateTime } from '@/lib/format'
 
 import { useLaunchSuite, useSuiteRuns, useSuites } from './api'
 import { SuiteRunStatusBadge } from './components'
-import { pct } from './format'
+import { pct, scoredNote } from './format'
 import type { Suite } from './types'
 
 function LaunchForm({ suite }: { suite: Suite }) {
@@ -189,7 +189,7 @@ export function SuiteListPage() {
                   <TableCell className="font-mono text-xs">{r.agent_name} v{r.agent_version}{r.repeats > 1 ? ` · ${r.repeats}×` : ''}</TableCell>
                   <TableCell><SuiteRunStatusBadge status={r.status} /></TableCell>
                   <TableCell className="tabular-nums">{r.progress.done} / {r.total_runs}</TableCell>
-                  <TableCell className="tabular-nums">{r.metrics ? pct(r.metrics.task_success_rate) : '—'}</TableCell>
+                  <TableCell className="tabular-nums">{r.metrics ? `${pct(r.metrics.task_success_rate)}${scoredNote(r.metrics)}` : '—'}</TableCell>
                   <TableCell className="tabular-nums">{r.metrics ? pct(r.metrics.policy_violation_rate) : '—'}</TableCell>
                 </TableRow>
               ))}

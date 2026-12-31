@@ -77,6 +77,7 @@ class RecentSuiteRunOut(BaseModel):
     is_demo: bool
     created_at: datetime
     task_success_rate: float | None
+    scored_runs: int | None  # below total_runs when platform errors left runs unscored
 
 
 class DashboardOut(BaseModel):

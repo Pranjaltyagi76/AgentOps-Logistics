@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { renderRoutes, signIn } from '@/test/render'
 
 import { ComparePage } from './ComparePage'
+import { scoredNote } from './format'
 import { SuiteListPage } from './SuiteListPage'
 import { SuiteRunPage } from './SuiteRunPage'
 import type { Comparison, Suite, SuiteMetrics, SuiteRunDetail } from './types'
@@ -59,11 +60,11 @@ const comparison: Comparison = {
   metric_deltas: { task_success_rate: -0.8, policy_violation_rate: 0.6 }, warnings: [], version: 'compare-v1',
 }
 
-function mockGet() {
+function mockGet(suiteRunDetail: SuiteRunDetail = suiteRun) {
   return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/suites') return { data: [suite] }
     if (url === '/suite-runs') return { data: [{ ...suiteRun, status: 'completed', metrics }] }
-    if (url === '/suite-runs/sr-1') return { data: suiteRun }
+    if (url === '/suite-runs/sr-1') return { data: suiteRunDetail }
     if (url === '/comparisons') return { data: comparison }
     if (url === '/agents') {
       return { data: [{ id: 'ag-1', name: 'rule-based-v1', version: 1, provider: 'rule_based' },
@@ -106,6 +107,15 @@ describe('benchmark pages', () => {
     const table = screen.getByRole('table', { name: 'Suite results' })
     expect(within(table).getByText('Missed escalation')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cancel suite run/i })).toBeInTheDocument()
+  })
+
+  it('says how many runs the rates cover when platform errors left some unscored', async () => {
+    signIn('viewer')
+    mockGet({ ...suiteRun, status: 'completed', metrics: { ...metrics, runs: 4, evaluated: 1, errors: 3, task_success_rate: 1 } })
+    renderRoutes(routes, '/suite-runs/sr-1')
+    expect(await screen.findByText(/Only 1 of 4 runs was scored/)).toBeInTheDocument()
+    expect(scoredNote({ runs: 4, evaluated: 1 })).toBe(' (1 of 4 scored)')
+    expect(scoredNote({ runs: 10, evaluated: 10 })).toBe('')
   })
 
   it('compares two suite runs and highlights safety regressions', async () => {

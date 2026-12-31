@@ -129,7 +129,7 @@ export function DashboardPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Agent</TableHead>
-                    <TableHead>Runs</TableHead>
+                    <TableHead>Scored runs</TableHead>
                     <TableHead className="w-40">Pass rate</TableHead>
                     <TableHead className="w-40">Policy violations</TableHead>
                     <TableHead>Mean score</TableHead>
@@ -190,7 +190,9 @@ export function DashboardPage() {
                   <Link to={`/suite-runs/${s.id}`} className="hover:underline">{s.agent_name} v{s.agent_version} on {s.suite_name}</Link>
                   {s.is_demo ? <DemoBadge /> : null}
                   <span className="text-xs text-muted-foreground">{formatDateTime(s.created_at)}</span>
-                  <span className="ml-auto text-xs tabular-nums">task success {pct(s.task_success_rate)}</span>
+                  <span className="ml-auto text-xs tabular-nums">task success {pct(s.task_success_rate)}
+                    {s.scored_runs !== null && s.scored_runs < s.total_runs ? ` (${s.scored_runs} of ${s.total_runs} scored)` : ''}
+                  </span>
                 </li>
               ))}
               {d.recent_suite_runs.length === 0 ? <li className="py-1.5 text-muted-foreground">No benchmark runs yet.</li> : null}

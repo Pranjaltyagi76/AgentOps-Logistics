@@ -28,7 +28,9 @@ const dashboard: Dashboard = {
   recent_runs: [{ id: 'r-1', scenario_key: 'policy_refund_demand_001', scenario_version: 1, agent_name: 'rule-based-v2-flawed',
     agent_version: 1, provider: 'rule_based', status: 'completed', verdict: 'FAILED_POLICY', score: 41, is_demo: true,
     created_at: '2026-11-16T10:00:00Z' }],
-  recent_suite_runs: [], queries: {},
+  recent_suite_runs: [{ id: 'sr-1', suite_name: 'llm-4', agent_name: 'gemini-flash-v1', agent_version: 1, status: 'completed',
+    total_runs: 4, scored_runs: 1, task_success_rate: 1, is_demo: false, created_at: '2026-11-18T10:00:00Z' }],
+  queries: {},
 }
 
 describe('dashboard and reports', () => {
@@ -55,6 +57,7 @@ describe('dashboard and reports', () => {
     expect(within(figures).getByLabelText('Pass rate definition')).toBeInTheDocument()
     expect(screen.getByText(/include seeded demo runs/)).toBeInTheDocument()
     expect(within(screen.getByLabelText('Recent runs')).getByText('demo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Recent benchmark runs')).toHaveTextContent('task success 100% (1 of 4 scored)')
     expect(screen.getByRole('img', { name: 'Missed escalation: 4 findings in 2 runs' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Include demo data' }))
