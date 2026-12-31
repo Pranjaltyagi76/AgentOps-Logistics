@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { FlaskConical, Info, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -44,10 +44,14 @@ function KpiTile({ kpi }: { kpi: Kpi }) {
 export function DashboardPage() {
   const { isOwner } = useAuth()
   const [includeDemo, setIncludeDemo] = useState(true)
+  const [includeVisitors, setIncludeVisitors] = useState(false)
   const query = useQuery({
-    queryKey: ['dashboard', includeDemo],
+    queryKey: ['dashboard', includeDemo, includeVisitors],
+    placeholderData: keepPreviousData,
     queryFn: async () =>
-      (await api.get<Dashboard>('/dashboard/summary', { params: { include_demo: includeDemo } })).data,
+      (await api.get<Dashboard>('/dashboard/summary', {
+        params: { include_demo: includeDemo, include_visitors: includeVisitors },
+      })).data,
   })
 
   if (query.isPending) return <Skeleton className="h-96 w-full" />
@@ -65,12 +69,17 @@ export function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             Computed from stored runs only. Hover a figure to see its definition and SQL; platform errors are left out of every rate.
+            Runs launched by demo viewers are left out unless you include them.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={includeDemo} onCheckedChange={(v) => setIncludeDemo(v === true)} aria-label="Include demo data" />
             Include demo data{d.demo_runs ? ` (${d.demo_runs} runs)` : ''}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={includeVisitors} onCheckedChange={(v) => setIncludeVisitors(v === true)} aria-label="Include visitor runs" />
+            Include visitor runs{d.visitor_runs ? ` (${d.visitor_runs})` : ''}
           </label>
           <Button size="sm" variant="outline" asChild>
             <Link to="/suites"><FlaskConical aria-hidden /> Run a benchmark</Link>

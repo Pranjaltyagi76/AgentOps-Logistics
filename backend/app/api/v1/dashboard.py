@@ -84,6 +84,8 @@ class DashboardOut(BaseModel):
     version: str
     include_demo: bool
     demo_runs: int
+    include_visitors: bool
+    visitor_runs: int
     kpis: list[KpiOut]
     failure_types: list[FailureTypeOut]
     agent_versions: list[AgentVersionOut]
@@ -93,9 +95,11 @@ class DashboardOut(BaseModel):
 
 
 @router.get("/dashboard/summary", response_model=DashboardOut)
-def dashboard_summary(db: DbDep, _: PrincipalDep, include_demo: bool = True) -> dict[str, Any]:
+def dashboard_summary(
+    db: DbDep, _: PrincipalDep, include_demo: bool = True, include_visitors: bool = False
+) -> dict[str, Any]:
     """KPIs, failure types, agent versions and recent activity; each KPI carries its SQL."""
-    return summary(db, include_demo=include_demo)
+    return summary(db, include_demo=include_demo, include_visitors=include_visitors)
 
 
 def _export(document: dict[str, Any], csv_text: str, fmt: Format, filename: str) -> Response:

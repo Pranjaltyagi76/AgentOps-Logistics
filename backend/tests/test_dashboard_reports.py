@@ -93,7 +93,9 @@ def test_every_kpi_is_its_own_sql_query(
     body = kpis(api, viewer_headers)
     for kpi in body["kpis"]:
         assert kpi["definition"] and kpi["sql"].lstrip().upper().startswith("SELECT")
-        raw = db_session.execute(text(kpi["sql"]), {"include_demo": True}).scalar()
+        raw = db_session.execute(
+            text(kpi["sql"]), {"include_demo": True, "include_visitors": False}
+        ).scalar()
         if kpi["value"] is None:
             assert raw is None, kpi["key"]
         else:
@@ -117,6 +119,23 @@ def test_demo_data_and_platform_errors_are_excluded_from_rates(
     db_session.execute(update(Run).where(Run.id == one).values(verdict="ERROR"))
     v = values(kpis(api, viewer_headers, include_demo=False))
     assert (v["scored_runs"], v["platform_errors"], v["pass_rate"]) == (9, 1, 1.0)
+
+
+def test_visitor_runs_count_only_when_asked_for(
+    api: TestClient, viewer_headers: H, suites: dict, db_session: Session
+) -> None:
+    v2_runs = [uuid.UUID(r["run_id"]) for r in suites["v2"]["results"]]
+    db_session.execute(update(Run).where(Run.id.in_(v2_runs)).values(triggered_by_role="viewer"))
+    default = kpis(api, viewer_headers)
+    v = values(default)
+    assert default["visitor_runs"] == 10 and default["include_visitors"] is False
+    assert (v["total_runs"], v["pass_rate"], v["policy_violations"]) == (10, 1.0, 0)
+    assert {a["agent_name"] for a in default["agent_versions"]} == {"rule-based-v1"}
+    assert default["failure_types"] == []
+    assert {str(i) for i in v2_runs} & {r["id"] for r in default["recent_runs"]}  # still listed
+
+    v = values(kpis(api, viewer_headers, include_visitors=True))
+    assert (v["total_runs"], v["pass_rate"], v["policy_violations"]) == (20, 0.6, 6)
 
 
 def test_an_empty_database_reports_unknown_not_zero(api: TestClient, viewer_headers: H) -> None:

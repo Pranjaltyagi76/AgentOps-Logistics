@@ -2,7 +2,9 @@
 text so it can be shown next to the value and audited (Phase 9 acceptance).
 
 Conventions:
-- "In scope" runs: all runs, or only non-demo runs when demo data is excluded.
+- "In scope" runs: runs launched by the owner (including seeded demo runs unless demo data is
+  excluded). Runs launched by demo viewers count only when asked for, so that a visitor cannot
+  change the headline figures. The two "recent" lists always show visitors' runs.
 - "Scored" runs: in scope, with a verdict other than ERROR. Platform errors and unscored
   (cancelled, unfinished) runs are excluded from every rate.
 - A run's current evaluation is the stored result of the evaluator version recorded on the run
@@ -18,9 +20,10 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-DASHBOARD_VERSION = "dashboard-v1"
+DASHBOARD_VERSION = "dashboard-v2"
 
-_SCOPE = "(:include_demo OR NOT r.is_demo)"
+_DEMO_SCOPE = "(:include_demo OR NOT r.is_demo)"
+_SCOPE = f"{_DEMO_SCOPE} AND (:include_visitors OR r.triggered_by_role <> 'viewer')"
 _CURRENT = (
     "JOIN evaluation_results e ON e.run_id = r.id "
     "AND e.evaluator_version = r.versions_json->>'evaluator'"
@@ -161,7 +164,7 @@ AGENT_VERSIONS_SQL = (
 RECENT_RUNS_SQL = (
     "SELECT r.id, r.scenario_key, r.scenario_version, r.agent_name, r.agent_version, r.provider, "
     "r.status, r.verdict, r.score, r.is_demo, r.created_at FROM runs r "
-    f"WHERE {_SCOPE} ORDER BY r.created_at DESC LIMIT 10"
+    f"WHERE {_DEMO_SCOPE} ORDER BY r.created_at DESC LIMIT 10"
 )
 
 RECENT_SUITE_RUNS_SQL = (
@@ -173,6 +176,7 @@ RECENT_SUITE_RUNS_SQL = (
 )
 
 DEMO_COUNT_SQL = "SELECT count(*) FROM runs WHERE is_demo"
+VISITOR_COUNT_SQL = "SELECT count(*) FROM runs WHERE triggered_by_role = 'viewer'"
 
 
 def _value(raw: Any, unit: str) -> float | int | None:
@@ -187,8 +191,10 @@ def _rows(db: Session, sql: str, params: dict[str, Any]) -> list[dict[str, Any]]
     return [dict(row._mapping) for row in db.execute(text(sql), params)]
 
 
-def summary(db: Session, *, include_demo: bool = True) -> dict[str, Any]:
-    params = {"include_demo": include_demo}
+def summary(
+    db: Session, *, include_demo: bool = True, include_visitors: bool = False
+) -> dict[str, Any]:
+    params = {"include_demo": include_demo, "include_visitors": include_visitors}
     kpis = []
     for kpi in KPIS:
         raw = db.execute(text(kpi.sql), params).scalar()
@@ -217,6 +223,8 @@ def summary(db: Session, *, include_demo: bool = True) -> dict[str, Any]:
         "version": DASHBOARD_VERSION,
         "include_demo": include_demo,
         "demo_runs": int(db.execute(text(DEMO_COUNT_SQL)).scalar() or 0),
+        "include_visitors": include_visitors,
+        "visitor_runs": int(db.execute(text(VISITOR_COUNT_SQL)).scalar() or 0),
         "kpis": kpis,
         "failure_types": _rows(db, FAILURE_TYPES_SQL, params),
         "agent_versions": versions,

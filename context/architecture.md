@@ -357,7 +357,7 @@ Prefix `/api/v1`. Endpoint list in PROJECT.md §15, plus:
 | Added endpoint | Purpose |
 |---|---|
 | `POST /auth/login`, `POST /auth/demo`, `GET /auth/me` | auth (FR-11) |
-| `GET /dashboard/summary?include_demo=` | KPIs (each with its definition and SQL), failure types, agent versions, recent runs and suite runs (Phase 9) |
+| `GET /dashboard/summary?include_demo=&include_visitors=` | KPIs (each with its definition and SQL; runs launched by demo viewers count only with `include_visitors=true`), failure types, agent versions, recent runs and suite runs (Phase 9) |
 | `GET /reports/runs/{id}?format=json\|csv` · `GET /reports/suite-runs/{id}?format=json\|csv` | run and benchmark reports (`report-v1`); viewer exports omit ground-truth details |
 | `GET /settings/status` | provider configured?, limits, today's LLM usage (owner), component versions (no secrets); shown on the Settings page |
 | `GET /taxonomy` | categories, root-cause enums, failure types, tool names (for UI and editor validation) |

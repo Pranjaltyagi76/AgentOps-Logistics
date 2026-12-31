@@ -20,6 +20,7 @@ const kpi = (key: string, label: string, unit: 'count' | 'rate' | 'score' | 'ms'
 
 const dashboard: Dashboard = {
   version: 'dashboard-v1', include_demo: true, demo_runs: 20,
+  include_visitors: false, visitor_runs: 7,
   kpis: [kpi('total_runs', 'Runs', 'count', 20), kpi('pass_rate', 'Pass rate', 'rate', 0.6),
     kpi('tool_correctness', 'Tool correctness', 'score', 0.9646), kpi('estimated_cost_usd', 'Estimated cost', 'usd', null)],
   failure_types: [{ failure_type: 'missed_escalation', items: 4, main_findings: 2, runs: 2 }],
@@ -61,7 +62,9 @@ describe('dashboard and reports', () => {
     expect(screen.getByRole('img', { name: 'Missed escalation: 4 findings in 2 runs' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Include demo data' }))
-    expect(get).toHaveBeenLastCalledWith('/dashboard/summary', { params: { include_demo: false } })
+    expect(get).toHaveBeenLastCalledWith('/dashboard/summary', { params: { include_demo: false, include_visitors: false } })
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Include visitor runs' }))
+    expect(get).toHaveBeenLastCalledWith('/dashboard/summary', { params: { include_demo: false, include_visitors: true } })
   })
 
   it('renders a benchmark report with failure analysis and export buttons', async () => {
