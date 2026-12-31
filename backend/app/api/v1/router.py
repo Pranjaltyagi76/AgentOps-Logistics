@@ -7,6 +7,7 @@ from app.api.v1 import (
     auth,
     benchmarks,
     dashboard,
+    failures,
     health,
     runs,
     scenarios,
@@ -24,3 +25,4 @@ api_router.include_router(runs.router)
 api_router.include_router(benchmarks.router)
 api_router.include_router(settings_status.router)
 api_router.include_router(dashboard.router)
+api_router.include_router(failures.router)
