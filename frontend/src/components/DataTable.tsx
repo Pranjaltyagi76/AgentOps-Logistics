@@ -135,7 +135,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => toggle(c)}
                         className={cn(
-                          'group/sort -mx-1 inline-flex h-7 items-center gap-1 rounded-md px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60',
+                          'group/sort -mx-1 inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-left outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60',
                           active && 'text-foreground',
                         )}
                       >

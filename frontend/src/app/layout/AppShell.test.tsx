@@ -77,7 +77,7 @@ describe('app shell', () => {
     signIn('viewer')
     const { unmount } = renderShell('/suite-runs/abc')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(nav).getByRole('link', { name: 'Benchmarks' })).toHaveAttribute('aria-current', 'page')
+    expect(within(nav).getByRole('link', { name: 'Evaluations' })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Runs' })).not.toHaveAttribute('aria-current')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
     unmount()

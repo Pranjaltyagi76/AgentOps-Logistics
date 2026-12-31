@@ -8,6 +8,7 @@ import { SuiteEditorPage } from '@/features/benchmarks/SuiteEditorPage'
 import { SuiteListPage } from '@/features/benchmarks/SuiteListPage'
 import { SuiteRunPage } from '@/features/benchmarks/SuiteRunPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { EvaluationsPage } from '@/features/evaluations/EvaluationsPage'
 import { BenchmarkReportPage, ReportsPage } from '@/features/reports/ReportsPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RunDetailPage } from '@/features/runs/RunDetailPage'
@@ -53,6 +54,7 @@ export const routes = [
       { path: 'runs', element: <RunListPage /> },
       { path: 'runs/new', element: <RunLauncherPage /> },
       { path: 'runs/:id', element: <RunDetailPage /> },
+      { path: 'evaluations', element: <EvaluationsPage /> },
       { path: 'suites', element: <SuiteListPage /> },
       { path: 'suites/new', element: <RequireOwner><SuiteEditorPage mode="create" /></RequireOwner> },
       { path: 'suites/:id/edit', element: <RequireOwner><SuiteEditorPage mode="edit" /></RequireOwner> },

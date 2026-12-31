@@ -1,6 +1,7 @@
 import {
   Activity,
   Bot,
+  ClipboardCheck,
   FileBarChart,
   FlaskConical,
   GitCompareArrows,
@@ -15,7 +16,7 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   to: string
-  /** Other first path segments that belong to this item, e.g. /suite-runs/:id under Benchmarks. */
+  /** Other first path segments that belong to this item, e.g. /suite-runs/:id under Evaluations. */
   also?: string[]
   /** Extra words the search matches. */
   keywords?: string
@@ -37,8 +38,9 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Evaluate',
     items: [
+      { label: 'Evaluations', icon: ClipboardCheck, to: '/evaluations', also: ['suite-runs'], keywords: 'evaluate results history pass fail suite' },
       { label: 'Scenarios', icon: ListChecks, to: '/scenarios', keywords: 'test cases' },
-      { label: 'Benchmarks', icon: FlaskConical, to: '/suites', also: ['suite-runs'], keywords: 'suites' },
+      { label: 'Benchmarks', icon: FlaskConical, to: '/suites', keywords: 'suites' },
       { label: 'Compare', icon: GitCompareArrows, to: '/compare', keywords: 'regression baseline candidate' },
       { label: 'Reports', icon: FileBarChart, to: '/reports', keywords: 'export csv json' },
     ],
