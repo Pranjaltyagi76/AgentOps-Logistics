@@ -107,6 +107,8 @@ export interface ScenarioSide {
   verdicts: Verdict[]
   flaky: boolean
   score: number | null
+  /** Parts of the score, 0 to 1. */
+  components: Record<string, number | null>
   gate_failures: string[]
   latency_ms: number | null
   tokens: number | null
@@ -122,6 +124,7 @@ export interface ComparisonPair {
   baseline: ScenarioSide | null
   candidate: ScenarioSide | null
   score_delta: number | null
+  component_deltas: Record<string, number | null>
   latency_delta_ms: number | null
   tokens_delta: number | null
   new_gate_failures: string[]

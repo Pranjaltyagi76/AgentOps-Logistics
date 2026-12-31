@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 
 import { api } from '@/lib/api'
 
@@ -56,16 +56,7 @@ export function useSuiteRun(id: string) {
 
 /** Several suite runs as one query: data only once all of them have loaded. */
 export function useSuiteRunDetails(ids: string[]) {
-  return useQueries({
-    queries: ids.map(suiteRunDetail),
-    combine: (results) => ({
-      data: results.every((r) => r.data) ? results.map((r) => r.data!) : undefined,
-      isPending: results.some((r) => r.isPending),
-      isFetching: results.some((r) => r.isFetching),
-      error: results.find((r) => r.error)?.error ?? null,
-      refetch: () => results.forEach((r) => void r.refetch()),
-    }),
-  })
+  return useQueries({ queries: ids.map(suiteRunDetail), combine: combine<SuiteRunDetail> })
 }
 
 export function useLaunchSuite(suiteId: string) {
@@ -86,8 +77,8 @@ export function useCancelSuiteRun(id: string) {
   })
 }
 
-export function useComparison(baseline: string | null, candidate: string | null) {
-  return useQuery({
+const comparison = (baseline: string | null, candidate: string | null) =>
+  queryOptions({
     queryKey: ['comparisons', baseline, candidate],
     queryFn: async () =>
       (
@@ -97,5 +88,27 @@ export function useComparison(baseline: string | null, candidate: string | null)
       ).data,
     enabled: Boolean(baseline && candidate),
     retry: false,
+  })
+
+export function useComparison(baseline: string | null, candidate: string | null) {
+  return useQuery(comparison(baseline, candidate))
+}
+
+/** Several queries as one: data only once all of them have loaded. */
+function combine<T>(results: UseQueryResult<T>[]) {
+  return {
+    data: results.every((r) => r.data) ? results.map((r) => r.data!) : undefined,
+    isPending: results.some((r) => r.isPending),
+    isFetching: results.some((r) => r.isFetching),
+    error: results.find((r) => r.error)?.error ?? null,
+    refetch: () => results.forEach((r) => void r.refetch()),
+  }
+}
+
+/** Comparisons of [baseline, candidate] pairs. Kept for a while: finished suite runs rarely change. */
+export function useComparisons(pairs: [string, string][]) {
+  return useQueries({
+    queries: pairs.map(([b, c]) => ({ ...comparison(b, c), staleTime: 5 * 60_000 })),
+    combine: combine<Comparison>,
   })
 }
