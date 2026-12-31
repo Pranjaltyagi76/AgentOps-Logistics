@@ -19,6 +19,7 @@ export interface RunFilters {
   status?: string
   verdict?: string
   agent_name?: string
+  scenario_key?: string
 }
 
 export const runKeys = {
