@@ -26,6 +26,13 @@ const MIN_TREND = 4
 
 const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const pct = (value: number) => formatKpi({ unit: 'rate', value })
+/** The failures page for the same period and runs. */
+function failuresLink(days: number, scope: Scope, filters: Record<string, string>): string {
+  const params = new URLSearchParams({ days: String(days), ...filters })
+  if (!scope.include_demo) params.set('demo', '0')
+  if (scope.include_visitors) params.set('visitors', '1')
+  return `/failures?${params}`
+}
 const runCount = (n: number) => `${n.toLocaleString()} ${n === 1 ? 'run' : 'runs'}`
 const agentKey = (a: { agent_name: string; agent_version: number }) => `${a.agent_name} v${a.agent_version}`
 
@@ -166,14 +173,14 @@ function FailureTypes({ days, scope }: { days: number; scope: Scope }) {
             {types.slice(0, 7).map((t) => (
               <MeterRow
                 key={t.key}
-                name={humanize(t.key)}
+                name={<Link to={failuresLink(days, scope, { failure_type: t.key })} className="hover:underline">{humanize(t.key)}</Link>}
                 figure={<>{t.items} <span className="text-xs">({t.main_findings} main, {t.runs} {t.runs === 1 ? 'run' : 'runs'})</span></>}
                 value={t.items}
                 max={max}
                 label={`${humanize(t.key)}: ${t.items} findings in ${t.runs} runs`}
               />
             ))}
-            {types.length > 7 ? <li className="text-xs text-muted-foreground">{types.length - 7} less frequent types not shown</li> : null}
+            {types.length > 7 ? <li className="text-xs text-muted-foreground"><Link to={failuresLink(days, scope, {})} className="hover:underline">See all {types.length} types</Link></li> : null}
           </ul>
         ) : (
           <EmptyState icon={ShieldCheck} title="No failures in this period" className="py-8" />
@@ -219,6 +226,11 @@ function Attention({ days, scope }: { days: number; scope: Scope }) {
         ) : (
           <EmptyState icon={ShieldCheck} title="No critical failures in this period" className="py-8" />
         )}
+        {total > 5 ? (
+          <Button size="sm" variant="ghost" className="mt-2 -ml-2.5" asChild>
+            <Link to={failuresLink(days, scope, { severity: 'critical', main: '1' })}>See all {total}</Link>
+          </Button>
+        ) : null}
       </CardContent>
     </Card>
   )

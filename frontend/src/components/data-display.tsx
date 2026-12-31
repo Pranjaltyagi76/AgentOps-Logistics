@@ -41,7 +41,7 @@ export function MeterRow({
   max = 1,
   label,
 }: {
-  name: string
+  name: React.ReactNode
   figure: React.ReactNode
   value: number | null
   max?: number

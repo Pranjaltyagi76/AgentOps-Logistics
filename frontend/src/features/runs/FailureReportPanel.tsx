@@ -1,4 +1,5 @@
 import { CheckCircle2, Lightbulb, Stethoscope } from 'lucide-react'
+import { Link } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,7 +18,7 @@ function Item({ item, owner }: { item: FailureItem; owner: boolean }) {
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge variant={SEVERITY_TONE[item.severity]}>{item.severity}</Badge>
-        <span className="font-medium">{humanize(item.failure_type)}</span>
+        <Link to={`/failures?failure_type=${item.failure_type}`} className="font-medium hover:underline" title="See this failure across runs">{humanize(item.failure_type)}</Link>
         <span className="text-xs text-muted-foreground">stage: {humanize(item.likely_stage)}</span>
         {item.primary ? <Badge variant="secondary">main finding</Badge> : null}
         <span className="ml-auto text-xs text-muted-foreground">confidence {item.confidence}</span>
